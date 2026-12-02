@@ -44,6 +44,8 @@ Kararların hepsi **sonuçlar görülmeden önce** verildi (2026-12-02/03). Bu �
 - *"Seyreltmede etiketi kullandınız, bu sızıntı değil mi?"* Değil. Etiket yalnız hangi satırların deneyde kalacağını seçmek için kullanılıyor; modele girdi olarak verilmiyor. Gerçek dünyayı taklit eden bir veri kurulumu bu.
 - *"Hangi sahteleri seçtiğiniz sonucu değiştirmez mi?"* Değiştirebilir. Bu yüzden seyreltmeyi 5 farklı seed ile tekrarlayıp ortalama ± standart sapma veriyoruz.
 
+- **Uygulama (2026-12-03):** İki oran da aynı 5 seed ile (`C.SEEDS` = 42, 7, 123, 2024, 99) seyreltilip bölünür; sonuçlar ortalama ± standart sapma verilir. Neden: %5'te testte yalnız ≈266 sahte var (%13'te ≈755); tek seed'in sonucu şanstan etkilenebilirdi ve iki oran aynı koşulda karşılaştırılamazdı.
+
 ---
 
 ## Karar 2 · Alarm bütçesi: ana bütçe %13 (sahte oranına eşit)
