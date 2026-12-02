@@ -20,6 +20,11 @@ LABEL_COL = "label"
 POSITIVE_LABEL = "CG"   # bilgisayar üretimi (GPT-2) = "sahte"
 NEGATIVE_LABEL = "OR"   # insan yazımı orijinal yorum
 
+# --- Adım 3: satır eleme -----------------------------------------------
+# HTML temizliğinden sonra harf içeren kelime sayısı bunun altındaysa
+# metin "yorum değil" sayılır ve silinir (report/kararlar.md, Karar 4).
+MIN_ALPHA_WORDS = 3
+
 # --- d3: gerçekçi dengesizlik -----------------------------------------
 # Seyreltilmiş verideki CG (sahte) oranı. Kaynaklar: UK DBT 2023 (%11–15),
 # YelpChi (%13,23). Gerekçe: report/kararlar.md, Karar 1.
