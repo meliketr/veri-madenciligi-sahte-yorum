@@ -45,8 +45,15 @@ def surface_features(texts: pd.Series) -> pd.DataFrame:
 
 
 def tfidf(**kw) -> TfidfVectorizer:
+    """TF-IDF ayarları. Durak kelimeler (stop words) SİLİNMEZ.
+
+    Görev konu değil üslup ayrımı (makine mi insan mı yazdı?); "very", "is",
+    "even", "or" gibi işlev kelimeleri en güçlü sinyallerden. Çok sık
+    kelimeleri hazır liste yerine max_df=0.95 (veriye göre) ve sublinear_tf
+    bastırır. Gerekçe ve ölçüm: report/kararlar.md, Karar 5.
+    """
     params = dict(ngram_range=(1, 2), min_df=3, max_df=0.95,
-                  sublinear_tf=True, stop_words="english")
+                  sublinear_tf=True, stop_words=None)
     params.update(kw)
     return TfidfVectorizer(**params)
 
