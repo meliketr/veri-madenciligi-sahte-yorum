@@ -144,11 +144,20 @@ def clean_rows(df: pd.DataFrame, verbose: bool = False):
 # d3: gerçekçi dengesizlik + sabit bölme
 # ----------------------------------------------------------------------
 def make_realistic(df: pd.DataFrame, cg_ratio: float, seed: int) -> pd.DataFrame:
-    """Bütün OR'ları tutar, CG'yi hedef orana inecek kadar rastgele örnekler."""
+    """Bütün OR'ları tutar, CG'yi hedef orana inecek kadar örnekler.
+
+    Örnekleme kategori × puan katmanlarına göre yapılır (50 katman): her
+    katmandan, CG'nin kendi dağılımıyla orantılı sayıda yorum seçilir.
+    Böylece her bölmede puan ve kategori dağılımı CG ile OR'da aynı kalır;
+    örnekleme yapay bir "puan/kategori -> sahte" sinyali üretemez.
+    Gerekçe: report/kararlar.md, Karar 6.
+    """
     orig = df[df[C.LABEL_COL] == C.NEGATIVE_LABEL]
     cg = df[df[C.LABEL_COL] == C.POSITIVE_LABEL]
     n_cg = int(round(cg_ratio * len(orig) / (1 - cg_ratio)))
-    cg_sample = cg.sample(n=n_cg, random_state=seed)
+    strata = cg[C.STRATA_COLS].astype(str).agg("|".join, axis=1)
+    cg_sample, _ = train_test_split(cg, train_size=n_cg, stratify=strata,
+                                    random_state=seed)
     out = pd.concat([orig, cg_sample]).sort_values("review_id")
     return out.reset_index(drop=True)
 

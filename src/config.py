@@ -32,6 +32,9 @@ MIN_ALPHA_WORDS = 3
 CG_RATIO = 0.13
 # Duyarlılık analizi: daha zor senaryo (daha az sahte)
 CG_RATIO_ALT = 0.05
+# Seyreltmede CG bu sütunların katmanlarına göre orantılı örneklenir
+# (report/kararlar.md, Karar 6).
+STRATA_COLS = ["category", "rating"]
 
 # --- Bölme ve tekrarlanabilirlik --------------------------------------
 SEED = 42                      # ana deney
