@@ -103,6 +103,38 @@ Kararların hepsi **sonuçlar görülmeden önce** verildi (2026-12-02/03). Bu �
 
 ---
 
+## Karar 4 · Metin temizliği ve satır eleme (bölmeden önce)
+
+**Ne karar verdik?** Sırasıyla:
+1. **HTML temizliği:** HTML etiketleri ve `&nbsp;` gibi kodlar çıkarılır, satır silinmez (228 metin değişti).
+2. **"Yorum değil" silme:** Temizlenmiş metinde harf içeren kelime sayısı 3'ten azsa satır silinir (30 satır, hepsi CG).
+3. **Mükerrer silme:** Temizlenmiş metin birebir aynıysa ilk satır tutulur (27 satır: 26 CG, 1 OR).
+
+Sonuç: 40.432 → 40.375 satır.
+
+**Neden?**
+- HTML'li 200 metnin çoğu gerçek yorum: etiket çıkınca medyan 136 kelime kalıyor. Bu yüzden silmedik, temizledik.
+- HTML'in 151'i OR, 49'u CG. Bırakılsaydı model "HTML varsa gerçektir" kuralını, yani sahteyi değil sayfa kazıma izini öğrenirdi.
+- 28 CG metin yalnız HTML'den oluşuyordu (GPT-2 yorum yerine sayfa kodu üretmiş). "Well……" ve ". ." da yorum değil.
+- Aynı metin hem eğitime hem teste düşerse model cevabı ezberler: sızıntı.
+
+**Nasıl karar verdik?**
+- 3'ten az harfli kelimesi olan 30 metnin hepsine tek tek baktık; hiçbiri yorum değil.
+- 3 kelimelik en kısa metin "Nice elegant watch" gerçek bir yorum, tutulur. Eşik 5 olsaydı "I replaced an older" ve "Nice elegant watch" da giderdi.
+- HTML çıkınca yeni mükerrerler ortaya çıktığı için mükerrer kontrolünü en sona koyduk.
+
+**Neyi seçmedik, neden?**
+- **HTML'li metinleri silmek:** Çoğu gerçek yorum, bilgi kaybı olurdu.
+- **HTML'i bırakmak:** Sahteyi değil platform izini öğreten bir sinyal.
+- **Uzun yorumları (1,5·ÇAA aykırıları) silmek:** Hata değil, gerçek bir uç. d3'te aykırılık aranan sinyal olabilir.
+
+**Jüri sorarsa:**
+- *"Bölmeden önce yapmak sızıntı değil mi?"* Değil. Üç işlem de satır bazlı, sütun istatistiği kullanmıyor (H03).
+- *"Etiketi kullandınız mı?"* Hayır, kural yalnız metne bakıyor. Silinenlerin neredeyse hepsinin CG çıkması bir sonuç.
+- *"Kolay sahteleri silip işi zorlaştırmadınız mı?"* Biraz, evet; bunu bir sınır olarak yazıyoruz. Ama bu 30 metinde yorum yok, yalnız üretim kalıntısı var.
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
