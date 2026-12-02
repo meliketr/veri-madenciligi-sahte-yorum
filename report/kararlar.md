@@ -135,6 +135,63 @@ Sonuç: 40.432 → 40.375 satır.
 
 ---
 
+## Karar 5 · Durak kelimeler (stop words) silinmiyor
+
+**Ne karar verdik?** TF-IDF'te `stop_words="english"` kaldırıldı (`stop_words=None`). Durak kelimeler modele girer. Bu temsil hem etiketli modellerde hem etiketsiz yöntemlerde (SVD → IF / LOF) kullanılıyor.
+
+**Stop words nedir, neden genelde silinir?**
+- Çok sık geçen ama tek başına az anlam taşıyan kelimeler: *the, is, very, not, it, my…* (sklearn listesinde 318 kelime).
+- Genelde iki gerekçeyle silinir:
+  1. **Gürültüyü azaltmak.** Görev konu odaklıysa ("bu yorum hangi ürün hakkında?") *the* ya da *is* bir şey söylemez.
+  2. **Boyutu küçültmek.** Daha az sütun, daha hızlı eğitim.
+- Yani silme kararı, görevin *konu* odaklı olduğu varsayımına dayanır.
+
+**Neden bizde silinmiyor?**
+- Bizim görev konu değil, **üslup** ayrımı: metni makine mi, insan mı yazdı?
+- Üslup çalışmalarının (stilometri) en güçlü sinyali tam da bu işlev kelimeleri. Yazar onları bilinçsizce, kendine özgü bir sıklıkla kullanır.
+
+**Nasıl karar verdik?** Önce bu ilkeyle karar verdik, sonra veride ölçtük. Ölçümler **yalnız eğitim kümesinde** yapıldı (%13 oran, seed 42); test kümesine dokunulmadı. Defterde: `02`, bölüm 3.4.a.
+
+1. **Sahteler daha çok durak kelime kullanıyor:** kelimelerin %59,3'ü durak kelime; gerçeklerde %53,3.
+
+2. **Bazı durak kelimeler sahteyle gerçeği çok farklı ayırıyor** (1000 kelimede kaç kez geçtiği):
+
+| Sahtede (CG) daha sık | CG / OR | Gerçekte (OR) daha sık | CG / OR |
+|---|---|---|---|
+| anyone | 5,8 kat | even | 0,11 (9 kat az) |
+| very | 3,1 kat | its | 0,14 |
+| am | 2,3 kat | after | 0,18 |
+| is | 2,0 kat | or | 0,24 |
+| had | 2,0 kat | when | 0,26 |
+| only | 2,0 kat | at | 0,28 |
+
+   GPT-2 "very" ve "is" kelimelerini çok seviyor; insanlar "even, when, or, at" ile daha karmaşık cümleler kuruyor. Eski ayar bu kelimelerin hepsini siliyordu.
+
+3. **Etkisi sayıyla.** Aynı model (lojistik regresyon, `class_weight='balanced'`), 5-kat çapraz doğrulama. Rastgele seçimin PR-AUC beklentisi yaklaşık 0,13.
+
+| Temsil | PR-AUC | F1 | Kesinlik | Duyarlılık |
+|---|---|---|---|---|
+| `stop_words='english'` (eski ayar) | 0,793 | 0,697 | 0,637 | 0,770 |
+| **Durak kelimeler silinmeden (yeni ayar)** | **0,903** | **0,820** | **0,791** | **0,852** |
+| **Yalnız durak kelimeler** (geri kalan her şey silinmiş) | 0,634 | 0,558 | 0,420 | 0,832 |
+
+   - **En çarpıcı satır sonuncusu:** yalnız o "anlamsız" 318 kelimeyle model rastgelenin yaklaşık 5 katı PR-AUC alıyor. Bu kelimeler gürültü değil, sinyal.
+   - Silmek kesinliği 0,79'dan 0,64'e düşürüyor. Bu, masum yorumlara daha çok yanlış alarm demek; etik bölümüyle doğrudan bağlantılı.
+
+**Neyi seçmedik, neden?**
+- **Hazır listeyle silmek:** Üslup görevinde en güçlü sinyali atıyor (PR-AUC 0,90 → 0,79).
+- **Yalnız olumsuzluk kelimelerini ("not", "no", "never") geri getirmek:** Duygu analizi için mantıklı bir orta yol olurdu, ama bizim görevde kayıp olumsuzlukta değil, işlev kelimelerinin tamamında.
+- Çok sık kelimeler sorununu hazır liste yerine iki ayar çözüyor: `max_df=0.95` (yorumların %95'inden fazlasında geçen kelimeleri veriye göre atıyor) ve `sublinear_tf=True` (sık kelimelerin ağırlığını logaritmayla bastırıyor).
+
+**Neye güvenmiyoruz?** Ölçümü etiketli modelle yaptık, ama aynı temsil etiketsiz yöntemlerde de kullanılıyor. "Etiketsiz yöntemin ayarını etiketle seçtiniz" denebilir. Bu yüzden kararın **asıl dayanağı ilke** (üslup görevi), ölçüm onu doğrulayan kanıt. Ölçüm yalnız eğitim kümesinde yapıldığı için test sonuçlarına sızıntı yok.
+
+**Jüri sorarsa:**
+- *"Neden stop words silmediniz, herkes siliyor?"* "Stop words konu odaklı görevler için silinir. Bizim görev üslup ayrımı. Kararı önce bu ilkeyle verdik, sonra yalnız eğitim kümesinde ölçtük: listesiz PR-AUC 0,90, listeyle 0,79. Yalnız durak kelimelerle bile 0,63, rastgele 0,13."
+- *"Hangi kelimeler ayırıyor?"* "GPT-2 'very'yi 3 kat, 'is'i 2 kat daha sık kullanıyor; insanlar 'even'ı 9 kat, 'or'u 4 kat daha sık."
+- *"Bu ölçüm test kümesini gördü mü?"* "Hayır. 5-kat çapraz doğrulama yalnız eğitim kümesi içinde yapıldı."
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
