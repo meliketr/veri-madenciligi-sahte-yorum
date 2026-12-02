@@ -21,10 +21,12 @@ POSITIVE_LABEL = "CG"   # bilgisayar üretimi (GPT-2) = "sahte"
 NEGATIVE_LABEL = "OR"   # insan yazımı orijinal yorum
 
 # --- d3: gerçekçi dengesizlik -----------------------------------------
-# Seyreltilmiş verideki CG (sahte) oranı. Gerekçesi raporun 3. adımında.
-CG_RATIO = 0.05
-# Hassasiyet kontrolü için ikinci oran (opsiyonel)
-CG_RATIO_ALT = 0.10
+# Seyreltilmiş verideki CG (sahte) oranı. Kaynaklar: UK DBT 2023 (%11–15),
+# YelpChi (%13,23). Gerekçe: report/kararlar.md, Karar 1.
+# Sonuçlar görülmeden önce sabitlendi (2026-12-03); sonuca bakarak değiştirmeyin.
+CG_RATIO = 0.13
+# Duyarlılık analizi: daha zor senaryo (daha az sahte)
+CG_RATIO_ALT = 0.05
 
 # --- Bölme ve tekrarlanabilirlik --------------------------------------
 SEED = 42                      # ana deney
@@ -34,7 +36,9 @@ CV_FOLDS = 5
 
 # --- Anomali tespiti: alarm bütçeleri ---------------------------------
 # "En şüpheli %x'i incele" -> eşik etiketle değil, bütçeyle belirlenir.
-ALARM_BUDGETS = [0.01, 0.02, 0.05, 0.10]
+# Ana bütçe %13 (= CG_RATIO; report/kararlar.md, Karar 2). Diğerleri:
+# "moderasyon kapasitesi daha düşük olsaydı" senaryoları.
+ALARM_BUDGETS = [0.01, 0.02, 0.05, 0.10, 0.13]
 
 for _p in (DATA_RAW, DATA_SPLITS, RESULTS_TABLES, RESULTS_FIGURES):
     _p.mkdir(parents=True, exist_ok=True)
