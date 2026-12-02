@@ -154,18 +154,18 @@ Sonuç: 40.432 → 40.375 satır.
 
 **Nasıl karar verdik?** Önce bu ilkeyle karar verdik, sonra veride ölçtük. Ölçümler **yalnız eğitim kümesinde** yapıldı (%13 oran, seed 42); test kümesine dokunulmadı. Defterde: `02`, bölüm 3.4.a.
 
-1. **Sahteler daha çok durak kelime kullanıyor:** kelimelerin %59,3'ü durak kelime; gerçeklerde %53,3.
+1. **Sahteler daha çok durak kelime kullanıyor:** kelimelerin %58,9'u durak kelime; gerçeklerde %53,3.
 
 2. **Bazı durak kelimeler sahteyle gerçeği çok farklı ayırıyor** (1000 kelimede kaç kez geçtiği):
 
 | Sahtede (CG) daha sık | CG / OR | Gerçekte (OR) daha sık | CG / OR |
 |---|---|---|---|
-| anyone | 5,8 kat | even | 0,11 (9 kat az) |
-| very | 3,1 kat | its | 0,14 |
-| am | 2,3 kat | after | 0,18 |
-| is | 2,0 kat | or | 0,24 |
-| had | 2,0 kat | when | 0,26 |
-| only | 2,0 kat | at | 0,28 |
+| anyone | 5,4 kat | even | 0,12 (8 kat az) |
+| very | 3,0 kat | its | 0,14 |
+| am | 2,8 kat | after | 0,16 |
+| had | 2,1 kat | or | 0,23 |
+| only | 2,0 kat | at | 0,25 |
+| is | 2,0 kat | when | 0,28 |
 
    GPT-2 "very" ve "is" kelimelerini çok seviyor; insanlar "even, when, or, at" ile daha karmaşık cümleler kuruyor. Eski ayar bu kelimelerin hepsini siliyordu.
 
@@ -173,24 +173,57 @@ Sonuç: 40.432 → 40.375 satır.
 
 | Temsil | PR-AUC | F1 | Kesinlik | Duyarlılık |
 |---|---|---|---|---|
-| `stop_words='english'` (eski ayar) | 0,793 | 0,697 | 0,637 | 0,770 |
-| **Durak kelimeler silinmeden (yeni ayar)** | **0,903** | **0,820** | **0,791** | **0,852** |
-| **Yalnız durak kelimeler** (geri kalan her şey silinmiş) | 0,634 | 0,558 | 0,420 | 0,832 |
+| `stop_words='english'` (eski ayar) | 0,803 | 0,707 | 0,647 | 0,781 |
+| **Durak kelimeler silinmeden (yeni ayar)** | **0,899** | **0,814** | **0,787** | **0,843** |
+| **Yalnız durak kelimeler** (geri kalan her şey silinmiş) | 0,639 | 0,569 | 0,430 | 0,841 |
 
    - **En çarpıcı satır sonuncusu:** yalnız o "anlamsız" 318 kelimeyle model rastgelenin yaklaşık 5 katı PR-AUC alıyor. Bu kelimeler gürültü değil, sinyal.
-   - Silmek kesinliği 0,79'dan 0,64'e düşürüyor. Bu, masum yorumlara daha çok yanlış alarm demek; etik bölümüyle doğrudan bağlantılı.
+   - Silmek kesinliği 0,79'dan 0,65'e düşürüyor. Bu, masum yorumlara daha çok yanlış alarm demek; etik bölümüyle doğrudan bağlantılı.
 
 **Neyi seçmedik, neden?**
-- **Hazır listeyle silmek:** Üslup görevinde en güçlü sinyali atıyor (PR-AUC 0,90 → 0,79).
+- **Hazır listeyle silmek:** Üslup görevinde en güçlü sinyali atıyor (PR-AUC 0,90 → 0,80).
 - **Yalnız olumsuzluk kelimelerini ("not", "no", "never") geri getirmek:** Duygu analizi için mantıklı bir orta yol olurdu, ama bizim görevde kayıp olumsuzlukta değil, işlev kelimelerinin tamamında.
 - Çok sık kelimeler sorununu hazır liste yerine iki ayar çözüyor: `max_df=0.95` (yorumların %95'inden fazlasında geçen kelimeleri veriye göre atıyor) ve `sublinear_tf=True` (sık kelimelerin ağırlığını logaritmayla bastırıyor).
 
 **Neye güvenmiyoruz?** Ölçümü etiketli modelle yaptık, ama aynı temsil etiketsiz yöntemlerde de kullanılıyor. "Etiketsiz yöntemin ayarını etiketle seçtiniz" denebilir. Bu yüzden kararın **asıl dayanağı ilke** (üslup görevi), ölçüm onu doğrulayan kanıt. Ölçüm yalnız eğitim kümesinde yapıldığı için test sonuçlarına sızıntı yok.
 
 **Jüri sorarsa:**
-- *"Neden stop words silmediniz, herkes siliyor?"* "Stop words konu odaklı görevler için silinir. Bizim görev üslup ayrımı. Kararı önce bu ilkeyle verdik, sonra yalnız eğitim kümesinde ölçtük: listesiz PR-AUC 0,90, listeyle 0,79. Yalnız durak kelimelerle bile 0,63, rastgele 0,13."
-- *"Hangi kelimeler ayırıyor?"* "GPT-2 'very'yi 3 kat, 'is'i 2 kat daha sık kullanıyor; insanlar 'even'ı 9 kat, 'or'u 4 kat daha sık."
+- *"Neden stop words silmediniz, herkes siliyor?"* "Stop words konu odaklı görevler için silinir. Bizim görev üslup ayrımı. Kararı önce bu ilkeyle verdik, sonra yalnız eğitim kümesinde ölçtük: listesiz PR-AUC 0,90, listeyle 0,80. Yalnız durak kelimelerle bile 0,64, rastgele 0,13."
+- *"Hangi kelimeler ayırıyor?"* "GPT-2 'very'yi 3 kat, 'is'i 2 kat daha sık kullanıyor; insanlar 'even'ı 8 kat, 'or'u 4 kat daha sık."
 - *"Bu ölçüm test kümesini gördü mü?"* "Hayır. 5-kat çapraz doğrulama yalnız eğitim kümesi içinde yapıldı."
+
+---
+
+## Karar 6 · Seyreltme kategori × puan katmanlı
+
+**Ne karar verdik?** Sahteler (CG) düz rastgele değil, **kategori × puan katmanlarına göre** (10 × 5 = 50 katman) örneklenir. Her katmandan, sahtelerin kendi dağılımıyla orantılı sayıda yorum seçilir. Sahte sayısı aynı kalır (%13'te 3.021, %5'te 1.064).
+
+**Neden?**
+- EDA'ya göre orijinal veride puan ve kategori sahteyi ayırt etmiyor: her kategoride CG = OR, puan dağılımları neredeyse aynı.
+- Düz rastgele örneklemede 10 bölmeden birinde (%5, seed 123) sahtelerin puan dağılımı anlamlı biçimde kaydı:
+
+| Puan | Sahte (CG) | Gerçek (OR) |
+|---|---|---|
+| 5 ★ | %66,4 | %60,5 |
+| 4 ★ | %16,9 | %20,0 |
+| 1–3 ★ | %16,7 | %19,5 |
+
+  Ki-kare p = 0,006.
+- Bu kayma, o bölmede "5 yıldız → sahte" diye **örneklemenin yarattığı yapay bir sinyal** olurdu. d'nin 2. sorusu tam olarak bunu ölçtüğü için ("puan ve kategori tek başına ne kadar götürüyor?") sonucu bozabilirdi.
+
+**Nasıl karar verdik?**
+1. Önce yalnız kategoriyi kontrol ettik: 20 kümenin (10 bölme × bütün veri / test) hiçbirinde anlamlı fark yoktu.
+2. Aynı kontrolü puan için yapınca bir bölmede sapmayı bulduk.
+3. Katmanlı örneklemeye geçip 10 bölmeyi yeniden ürettik. Kontrol (`02`, bölüm 3.6.a): **20 kümenin hiçbirinde p < 0,05 yok.**
+4. Seed'ler gerçekten farklı sahteler seçiyor: iki seed arasında ortak sahte oranı yaklaşık %15, rastgele seçimde beklenen oran.
+5. Değişikliği bölmeler henüz hiçbir modelde kullanılmadan yaptık. Hiçbir sonuç yeniden üretilmek zorunda kalmadı; yalnız Karar 5'teki ölçüm yeni bölmeyle yenilendi (sonuç değişmedi: 0,90 · 0,80 · 0,64).
+
+**Neyi seçmedik, neden?**
+- **Düz rastgele örnekleme:** Sapmayı bir bölmede bile şansa bırakıyor.
+- **Yalnız kategoriye göre katmanlama:** Sorun puanda çıktı.
+- **Test kümesini de kategori × puana göre katmanlamak:** Bölme yalnız etikete göre katmanlı; test kümelerinde de anlamlı fark çıkmadı, ek karmaşıklığa gerek yok.
+
+**Jüri sorarsa:** "Düz rastgele örneklemede bir bölmede puan dağılımı sahtelerde anlamlı biçimde kaydı (p = 0,006). Orijinal veride puan sahteyi ayırt etmediği için bu kayma yapay bir sinyal olurdu. Kategori × puan katmanlı örneklemeye geçtik; şimdi 10 bölmenin hepsinde iki dağılım da korunuyor."
 
 ---
 
