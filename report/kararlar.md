@@ -227,6 +227,56 @@ Sonuç: 40.432 → 40.375 satır.
 
 ---
 
+## Karar 7 · 4. adım: birliktelik kuralı değil, OLAP küpü
+
+**Ne karar verdik?** Denetimsiz analiz olarak **OLAP küpü** (yıldız şeması) kurduk. Temizlenmiş, dengeli verinin tamamını kullandık (40.375 yorum). Küp Power BI'a beş CSV tablosu olarak aktarılıyor. Defter: `03`. Power BI adımları: `report/powerbi-rehberi.md`.
+
+**Neden birliktelik kuralı değil?**
+- Birliktelik kuralı bir **sepet** yapısı ister: bir işlemin içinde birden çok öğe. Bizim veride her satır tek bir yorum, ortada sepet yok.
+- Yorumları kelime sepetine çevirip `{very, is} → CG` gibi kurallar çıkarmak mümkün. Ama kuralın sağına etiket gelince bu, kılık değiştirmiş bir sınıflandırma olur ve 5. adımın işine girer.
+- H05: "Birliktelik kuralı her veriye uymaz. Uymuyorsa küpü seçmek bir eksiklik değil, doğru karar."
+- Küp veriyi model kurmadan betimler (H04: "roll-up'ta anormalliği gör, drill-down'da sebebini ara") ve Power BI teslimini doğrudan besler.
+
+**Neden temizlenmiş dengeli veri, neden seyreltilmiş veri değil?**
+- Küp veri kümesini **betimliyor**. Seyreltilmiş (%13) veri ise deneyimiz için kurduğumuz bir yapı, veri kümesinin kendisi değil.
+- Dengeli veride taban çizgisi %50. Bir hücrede sahte payı %58 ise ortalamanın üstünde demek; okuması kolay.
+
+**Tasarım (H04):**
+
+| Öğe | Karar | Gerekçe |
+|---|---|---|
+| **Tane** | Bir satır = bir yorum | Kimball'ın kuralı: şemadan önce tane cümlesi yazılır. Bütün sorularımız yorum düzeyinde. |
+| **Olgu: `olgu_yorum`** | ölçüler `sahte_mi` (0/1), `kelime_sayisi`, `unlem_sayisi`; nitelik `unlem_var` | "Bunu toplayabilir miyim?" sorusu: toplanabilen sayılar olguya girer. `sahte_mi` toplanınca sahte sayısı, ortalaması alınınca sahte payı olur. `unlem_var` iki değerli bir nitelik; ayrı tablo açmaya değmediği için olguda duruyor (bozulmuş boyut). |
+| **Boyut: kategori** | kategori → **ürün ailesi** (Medya · Ev ve yapı · Elektronik · Yaşam) | Roll-up / drill-down hiyerarşisi. Gruplama bizim kararımız, Amazon'un resmî hiyerarşisi değil. |
+| **Boyut: puan** | puan → **puan grubu** (olumsuz 1–2 · nötr 3 · olumlu 4–5) | Duygu yönüne göre gruplama; 3 yıldız ne olumlu ne olumsuz. |
+| **Boyut: uzunluk** | 4 dilim, kelime sayısının çeyrekleri (2–21 · 22–39 · 40–85 · 86–373) | Eşit sıklıklı ayrıklaştırma (H03): her dilimde ≈%25 yorum. Eşit genişlikli dilim sağa çarpık dağılımda yorumların çoğunu tek dilime yığardı. |
+| **Boyut: etiket** | CG / OR | Etiket toplanmaz → boyut. |
+| **Şema türü** | Yıldız (kar tanesi değil) | Boyutlar çok küçük (en büyüğü 10 satır); normalize etmenin kazancı yok, sorgular tek adımlık birleştirme. |
+| **Power BI'da sahte payı** | DAX ölçüsü, sütun değil | Oran toplanamaz; her hücrede o hücrenin yorumlarından yeniden hesaplanmalı. |
+
+**Bulgular (OLAP işlemleriyle):**
+
+| İşlem | Ne yaptık? | Sonuç |
+|---|---|---|
+| ⬆ Roll-up | Ürün ailesi, puan grubu ve uzunluk düzeyinde sahte payı | Aile ve puan grubunda her yerde ≈%50. **Uzunlukta anormallik:** kısa %58,3 · çok uzun %45,2. Desen dört ailede de aynı. |
+| ⬇ Drill-down | Kısa yorumlarda aile → kategori | En yüksek **Kindle Store %64,4**, en düşük Toys and Games %56,5. |
+| 🔪 Slice | Yalnız ünlemli yorumlar (≈%20) | Sahte payı her uzunlukta %50'nin altında (%33–48). Ünlemsiz kısa yorumlarda %60. |
+| 🎲 Dice | Medya × kısa | Books %60,2 · Kindle Store %64,4 · Movies and TV %58,7 |
+
+**Ne anlama geliyor?** Sahteyi ayıran sinyaller yorumun *ne anlattığıyla* değil, *nasıl yazıldığıyla* ilgili: GPT-2 kısa ve sakin metin üretmiş. Karar 5'teki üslup bulgusuyla aynı yönde. Puan ve kategori ise hiçbir düzeyde ayırt etmiyor; EDA bulgusu küpün her düzeyinde doğrulanıyor.
+
+**Neye güvenmiyoruz?**
+- Bu bir betimleme, nedensellik değil (H02).
+- Uzunluk farkı üretim sürecinin bir izi olabilir (GPT-2 belirli bir uzunlukta kesilmiş olabilir). Gerçek hayattaki sahte yorumlara genellenemez.
+- Ürün ailesi gruplaması bizim tercihimiz; farklı bir gruplama farklı bir roll-up verir. Ama bütün kategoriler ≈%50 olduğu için bulgu gruplamaya bağlı değil.
+
+**Jüri sorarsa:**
+- *"Neden birliktelik kuralı kullanmadınız?"* "Veride sepet yapısı yok; her satır tek yorum. Kelimeleri sepet yapsaydık, sağ tarafa etiket gelince bu sınıflandırma olurdu. H05'in dediği gibi, kurala uymayan veride küp doğru seçim."
+- *"Küpte test verisini de gördünüz, sızıntı değil mi?"* "Küp betimleyici; hiçbir modele parametre gitmiyor. Gösterdiği bulgular 2. adımdaki EDA'da zaten vardı. Uzunluk dilimi sınırları yalnız bu betimleme için kullanıldı, modelde yok."
+- *"Uzunluk dilimlerini neden çeyreklere göre kurdunuz?"* "Uzunluk sağa çarpık. Eşit genişlikli dilimler yorumların çoğunu ilk dilime yığardı. Eşit sıklıklı dilimlerde her dilimde ≈%25 yorum var, karşılaştırma adil."
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
