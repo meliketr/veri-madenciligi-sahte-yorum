@@ -277,6 +277,82 @@ Sonuç: 40.432 → 40.375 satır.
 
 ---
 
+## Karar 8 · Kümeleme: metinle k-ortalamalar, k = 4
+
+**Ne karar verdik?**
+- **Veri:** %13 oranlı, seed 42 eğitim kümesi (17.427 yorum). Test kümesi kullanılmadı.
+- **Temsil:** yalnız metin (TF-IDF → SVD 100 → L2 normalize). Etiket, puan, kategori ve yüzeysel ölçüler kümelemeye girmedi; etiket yalnız sonradan profilde kullanıldı.
+- **Algoritma:** k-ortalamalar, `n_init=10`, k-means++.
+- **k = 4.**
+- Defter: `05`. Ders notu: H10.
+
+**Proje ne istiyordu, biz ne yaptık?**
+
+| Yönerge / H10 istiyor | Biz |
+|---|---|
+| Kümeleme + k gerekçesi (dirsek, siluet) | k = 2…8 için SSE ve siluet tablosu ve grafiği |
+| Her kümeyi bir cümleyle tarif | Profil kartı + tek cümlelik tarif |
+| Siluet düşükse "farklı yöntemlerde aynı gruplar tekrar ediyor mu?" | Tekrar kontrolü: k = 4, 5, 6 × 5 seed, Jaccard |
+| H10 kontrol listesi: sütunlar, ölçekleme, k, `n_init`, profil | Defterde 7.1–7.5 bu sırayla |
+
+**Neden metin, neden yüzeysel ölçüler değil?**
+- Kümelerin içerikle tarif edilmesini istedik ("kitap yorumları" gibi). Uzunluk ve ünlemi profilde sonradan gördük.
+- Yüzeysel ölçülerle ayrı bir kümeleme isteğe bağlıydı; savunulacak bir analiz daha getireceği için yapmadık.
+
+**Nasıl k = 4'e karar verdik?**
+
+1. **Dirsek ve siluet karar veremedi.** SSE düzgün azalıyor, kırılma yok. Siluet bütün k'larda 0,01–0,03:
+
+| k | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|
+| Siluet | 0,027 | 0,017 | 0,020 | 0,009 | 0,025 | 0,014 | 0,018 |
+
+   H10'un ölçeğinde 0 civarı "sınırda" demek; **bu veride ayrık segment yok.** Yönerge de bunun "bir sonuç" olduğunu söylüyor.
+
+2. **Tekrar kontrolü k'yı seçti.** Her aday k'nın kümelerini öteki 14 koşudaki en benzer kümeyle Jaccard ile karşılaştırdık:
+
+| Aday k | Küme başına Jaccard | En zayıf |
+|---|---|---|
+| **4** | 0,91 · 0,91 · 0,82 · 0,97 | **0,82** |
+| 5 | 0,48 · 0,90 · 0,96 · 0,68 · 0,87 | 0,48 |
+| 6 | 0,51 · 0,85 · 0,71 · 0,82 · 0,27 · 0,92 | 0,27 |
+
+   Yalnız k = 4'te bütün kümeler tekrar ediyor. H10: "Profil yine çıkıyorsa bulgudur; kayboluyorsa değildir."
+
+3. **Yorumlanabilirlik ve iş bağlamı.** Dört küme cümleyle tarif edilebiliyor. Moderasyon ekibi 4 yorum türü için ayrı inceleme önceliği tanımlayabilir.
+
+**Segmentler:**
+
+| Segment | Yorum | Tarif | Sahte payı (taban %13) |
+|---|---|---|---|
+| Kısa genel övgü | 6.547 | Kısa (medyan 23 kelime), yüksek puanlı, "works great, quality, price, loves" | **%20,2** |
+| Uzun, ayrıntılı kullanım anlatımı | 4.845 | Uzun (medyan 92), puanı en düşük (3,9), "if you, that, not" diyen öğüt dili; elektronik/alet ağırlıklı | **%4,0** |
+| Kitap ve hikâye yorumları | 3.715 | "book, story, characters"; %90'ı Kindle ve kitap | %13,8 |
+| Çoğul ürün ve uyum yorumları | 2.320 | "these, they are, shoes, comfortable, fit"; giyim ağırlıklı | %10,2 |
+
+**Bulgu:** Kümeleme sahte etiketini hiç görmedi, yine de kümelerin sahte payı %4 ile %20 arasında. Uzun ve ayrıntılı yorumlarda sahte 3 kat az, kısa genel övgüde 1,6 kat fazla. 4. adımdaki küp (kısalık) ve Karar 5'teki üslup bulgusuyla aynı yönde. 8. adıma ilk işaret: etiketsiz bir gruplama bile sahteleri rastgeleden daha iyi topluyor.
+
+**Neyi seçmedik, neden?**
+- **Siluete göre k = 2:** En yüksek siluet (0,027) ama ötekilerden farkı gürültü düzeyinde; iki küme yalnız "kısa ↔ uzun" ayrımı yapıyor.
+- **k = 6:** Daha ayrıntılı (film, hediye kümeleri) ama iki kümesi tekrar etmiyor (Jaccard 0,27 ve 0,51).
+- **Hiyerarşik kümeleme ile karşılaştırma:** H11'in konusu, henüz anlatılmadı; büyük veride örneklem gerektiriyor.
+- **Davies–Bouldin / Calinski–Harabasz:** H10 "adını bilin" diyor; karara katkısı olmayacaktı.
+
+**Neye güvenmiyoruz?**
+- Kümeler ayrık değil; sınırlar keskin değil, bir süreklilik üzerindeki bölmeler.
+- k kararı ölçütlerden değil, tekrar kontrolü ve yorumlanabilirlikten geliyor.
+- k-ortalamalar yuvarlak, benzer büyüklükte kümeler varsayar; bizim kümeler 2.320 ile 6.547 arasında.
+- Tekrar kontrolü yalnız k-ortalamaların farklı k ve başlangıçlarıyla yapıldı, başka algoritmayla değil.
+
+**Etik notu (9. adıma):** Kümeleme göstermek istemediğimiz grupları da bulabilir (H10, Strava vakası). "Kısa genel övgü" kümesine "şüpheli" damgası vurmak kısa yazan dürüst yorumcuları da cezalandırır.
+
+**Jüri sorarsa:**
+- *"Siluet 0,02; bu kümeleme işe yaramıyor mu?"* "Ayrık segment yok, bunu açıkça yazıyoruz. Ama dört içerik grubu farklı seed ve k'larda tutarlı biçimde tekrar ediyor (Jaccard 0,82–0,97) ve sahte payları %4 ile %20 arasında değişiyor. Ayrık değil ama anlamlı."
+- *"k'yı neden 4 seçtiniz?"* "Dirsek ve siluet karar veremedi. H10'un önerdiği gibi tekrar kontrolüne ve yorumlanabilirliğe baktık: yalnız k = 4'te bütün kümeler tekrar ediyor."
+- *"Etiketi kümelemede kullandınız mı?"* "Hayır. Yalnız sonradan, her kümedeki sahte payını görmek için kullandık."
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
