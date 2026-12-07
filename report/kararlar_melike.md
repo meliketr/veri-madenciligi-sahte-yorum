@@ -1,0 +1,132 @@
+
+
+## Karar 1 — Değerlendirme protokolü
+
+**Ne karar verdik?**
+- Modeller eğitim kümesinde **5 katlı tabakalı çapraz doğrulama** ile karşılaştırılır (`StratifiedKFold`, `shuffle=True`, `random_state=42`). Sonuçlar **ortalama ± standart sapma** olarak raporlanır.
+- **Ana ölçüt PR-AUC.** ROC-AUC, kesinlik, duyarlılık, F1 ve doğruluk yan ölçüt olarak raporlanır.
+- Her modelin **eğitim skoru da** raporlanır, doğrulama skoruyla arasındaki fark (`fark` sütunu) ayrıca gösterilir.
+- Her tabloda iki **taban model** bulunur: "hepsi gerçek" (her yoruma çoğunluk sınıfı) ve "rastgele" (sınıf oranına göre yazı tura).
+- Test kümesi en sonda, seçilmiş modellerle **bir kez** kullanılır.
+
+**Neden?**
+- **ÇD:** Tek bir bölmenin sonucu şansa bağlıdır. Beş farklı doğrulama katı hem ortalamayı hem oynaklığı gösterir. Tabakalama, %13'lük sahte oranının her katta korunmasını sağlar.
+- **PR-AUC:** Veri dengesiz. Doğruluk yanıltıcı: "hepsi gerçek" tabanı tek sahteyi yakalamadan **0.870 doğruluk** alıyor. ROC-AUC da dengesiz veride iyimser (LogReg'de ROC 0.977, PR 0.919). PR-AUC doğrudan sahte sınıfı ne kadar iyi yakaladığımızı ölçer ve eşikten bağımsızdır. Eşik ayrı bir iş kararıdır (5. görev).
+- **Eğitim skoru:** Eğitim ve doğrulama skoru birlikte okunmadan aşırı uyum görülemez (H8).
+- **Taban modeller:** Bir skorun iyi olup olmadığı ancak bir çıtaya göre söylenebilir. Rastgele modelin PR-AUC'si sahte oranına eşittir: **çıta 0.13**.
+- **Test en sonda:** Teste bakıp karar değiştirirsek test artık "görülmemiş veri" olmaz ve skor iyimserleşir (H9).
+
+**Nasıl karar verdik?**
+Hocanın H9 kurallarını (tabakalı k-kat, ortalama ± sapma, taban model, dengesiz veride PR-AUC, test bir kez) protokole çevirdik. Ölçme araçları `src/evaluation.py` içinde yazıldı: `cv_folds`, `cv_evaluate`, `baselines`, `results_table`, `pretty_table`, `test_evaluate`. Araç doğru mu diye taban modellerle kontrol ettik: rastgele tabanın PR-AUC'si 0.131, ROC-AUC'si 0.504, doğruluğu 0.776 çıktı. Bu değerler teorik beklentiyle (0.13, 0.50, 0.774) tutuyor.
+
+**Neyi seçmedik?**
+- **Tek eğitim/doğrulama bölmesi:** Sonuç tek bir şanslı ya da şanssız bölmeye bağlı kalırdı, sapma görülmezdi.
+- **Ayarı testte yapmak:** Test kümesi sızar, skor iyimserleşir.
+- **İç içe ÇD:** Ayar seçiminin iyimserliğini giderir, ama maliyeti 5 kat artar. Bunun yerine iyimserliği açıkça not ettik ve gerçek ölçümü teste bıraktık.
+- **Ana ölçüt olarak doğruluk, F1 ya da ROC-AUC:** Doğruluk çoğunluk sınıfını ödüllendirir. F1 tek bir eşiğe (0.5) bağlıdır. ROC-AUC dengesiz veride iyimserdir.
+
+**Jüri sorarsa:**
+*"Doğruluğumuz 0.96, ama 'hepsi gerçek' diyen model de 0.87 alıyor. Bu yüzden doğruluğa değil PR-AUC'ye baktık. Onun çıtası 0.13, bizim modelimiz 0.919."*
+
+---
+
+## Karar 2 — Model ve ayar seçimi
+
+**Ne karar verdik?**
+İki model kurduk. İkisi de aynı TF-IDF temsilini kullanır (Karar 5: 1–2 gram, min_df = 3, max_df = 0.95, sublinear_tf):
+
+| Model | Denenen ayarlar | Seçilen | ÇD PR-AUC | Eğitim PR-AUC | Fark |
+|---|---|---|---|---|---|
+| Lojistik regresyon (`class_weight="balanced"`) | C ∈ {0.1, 0.3, 1, 3, 10, 30, 100} | **C = 30** | **0.919 ± 0.007** | 0.999 | 0.081 |
+| Multinomial Naive Bayes | alpha ∈ {0.01, 0.03, 0.1, 0.3, 1} | **alpha = 0.1** | 0.898 ± 0.004 | 0.993 | 0.095 |
+
+**Neden bu iki model?**
+- Hoca **en az iki model, en az biri açıklanabilir** istiyor (H6–H8). İki model de açıklanabilir: LogReg'de her kelimenin bir katsayısı var, NB'de her kelimenin sınıf olasılığı var.bunlardan "model şunu diyor, çünkü…" cümleleri çıkaracağız.
+- İkisi de seyrek, yüksek boyutlu metin verisinde iyi bilinen, hızlı yöntemler.
+- İkisi **farklı mantıkla** çalışıyor: LogReg ayırt edici (sınırı doğrudan öğrenir), NB üretici (her sınıfın kelime dağılımını öğrenir). Kıyaslama bu yüzden anlamlı.
+- Aynı TF-IDF'i kullanmaları sayesinde fark temsilden değil modelden gelir.
+
+**Nasıl karar verdik? (ayar arama)**
+- `GridSearchCV` ile her aday değer, Karar 1'daki aynı 5 katla ve **yalnız eğitim kümesinde** denendi. Seçim kuralı **önceden** belirlendi: ortalama PR-AUC'si en yüksek olan.
+- **C = 30 aralığın içinde mi?** İlk aramada aralık {0.1 … 10} idi ve en iyi değer üst kenarda (C = 10) çıktı. Kenarda çıkan bir değer, daha iyisinin aralığın dışında olabileceğini gösterir. Bu yüzden aralık {30, 100} ile genişletildi. Yeni arama C = 30'u seçti; C = 100 daha kötü çıktı. En iyi değer artık iki yandan da denenmiş durumda.
+- **alpha = 0.1** ilk aramada aralığın ortasındaydı, genişletme gerekmedi.
+- Genişletme de yalnız eğitim kümesinde yapıldı, test kümesine dokunulmadı.
+
+**Bulgular:**
+- İki model de çıtanın (0.13) yaklaşık **7 katı**.
+- LogReg, NB'den **0.021** önde. Fark sapmaların yaklaşık 3 katı: tutarlı ama küçük.
+- C = 10'dan 30'a geçmek PR-AUC'yi 0.917'den 0.919'a çıkardı. Bu artış sapmanın (0.007) altında, yani **pratikte aynı performans**. Eğitim–doğrulama farkı da değişmedi (0.082 → 0.081): daha büyük C aşırı uyumu artırmadı.
+- 0.5 eşiğinde NB çok temkinli (kesinlik 0.964, duyarlılık 0.625), LogReg dengeli (0.866 / 0.827). Bu fark sıralama başarısından değil eşikten kaynaklanıyor (bkz. Karar 12).
+
+**Neyi seçmedik?**
+- **Karar ağacını ana model yapmak:** On binlerce TF-IDF sütununda ağaç ya çok derinleşip ezberler ya da budanınca zayıf kalır. Ağaç, d sorusu 3'te **yüzeysel ölçülerle** (uzunluk, noktalama vb.) kurulacak; orada hem iyi çalışır hem okunabilir kurallar verir.
+- **kNN:** Yüksek boyutlu seyrek metinde uzaklıklar anlamını yitirir, tahmin de yavaştır.
+- **Rastgele orman / gradient boosting:** Daha güçlü olabilirler ama açıklanabilirliği zayıflatırlar. Amacımız en yüksek skoru değil, açıklanabilir ve savunulabilir bir modeli bulmak. Doğrusal model zaten 0.919 veriyor.
+- **ComplementNB:** Dengesiz metin için önerilen bir NB türü. Yine de klasik MultinomialNB'yi ders içeriğiyle uyumlu olduğu için tercih ettik. İki NB'yi kıyaslamak ana soruya katkı sağlamıyor.
+- **C = 30 yerine daha sade bir değer seçmek** (ör. sonuçları sapma içinde kalan en küçük C'yi almak): Seçim kuralını önceden koymuştuk. Sonuçları gördükten sonra kuralı değiştirmek, sonuca göre karar vermek olurdu. Bunun yerine C = 10 ile 30'un pratikte eşit olduğunu açıkça yazdık.
+
+**Jüri sorarsa:**
+- *"C = 30'un en iyi olduğunu nereden biliyorsunuz?"* → "Önce 0.1–10 arasını denedik, en iyi değer kenarda çıktı. Aralığı 100'e kadar genişlettik; 30 seçildi, 100 daha kötü çıktı. Yani 30'un iki yanı da denendi. Ama 10 ile 30 arasındaki fark sapmanın altında, ikisi pratikte aynı."
+- *"Neden iki model de aynı TF-IDF'i kullanıyor?"* → "Farkın temsilden değil modelden geldiğinden emin olmak için."
+
+---
+
+## Karar 3 — TF-IDF ve modeli Pipeline içinde kurmak
+
+**Ne karar verdik?**
+Her model, TF-IDF ve sınıflandırıcıdan oluşan tek bir `Pipeline` olarak kuruldu:
+
+```python
+Pipeline([("tfidf", F.tfidf()),
+          ("clf", LogisticRegression(max_iter=2000, class_weight="balanced"))])
+```
+
+`cross_validate` ve `GridSearchCV`'ye ham metin verilir. Vektörleştirmeyi Pipeline kendisi yapar.
+
+**Neden?**
+TF-IDF veriden bir şey öğrenir: sözlük ve kelime nadirlikleri (IDF). Bunu bütün eğitim kümesinde bir kez öğrenip sonra ÇD yaparsak, her doğrulama katının kelimeleri sözlüğe önceden girmiş olur. Doğrulama artık "görülmemiş veri" olmaz. Bu, H3'teki sızıntının ilk biçimi: ön işlemeyi bölmeden önce yapmak.
+
+Pipeline her katta TF-IDF'i **yalnız o katın eğitim kısmına** fit eder, doğrulama kısmına yalnız `transform` uygular. Testte de TF-IDF yalnızca eğitimde öğrendiği sözlüğü kullanır. Hocanın H3'teki cümlesiyle: kural unutulamaz, "yapı sizin yerinize hatırlar".
+
+**Neyi seçmedik?**
+- **Önce bütün eğitimi vektörleştirip sonra ÇD yapmak:** Kısa ama sızıntılı ve hata vermeden yanlış sonuç üretir.
+- **Elle kat döngüsü yazmak:** Doğru olur, ama her model ve her ayar için tekrar yazılır. Tek bir `fit_transform` hatası sızıntıya yol açar ve bunu fark etmeyiz.
+
+**Jüri sorarsa:**
+*"Pipeline'ı modeli iyileştirmek için değil, 'önce böl, sonra uydur' kuralını yapı gereği garanti etmek için kurduk."*
+
+---
+
+## Karar 4 — Sınıf dengesizliğiyle başa çıkma
+
+**Ne karar verdik?**
+- LogReg'de `class_weight="balanced"` kullanıldı: sahte yorumlardaki hata, oranları ters orantılı olarak daha ağır cezalandırılır.
+- NB'nin böyle bir ayarı yok; sınıf oranını (%13) olduğu gibi kullanır.
+- SMOTE ya da başka yeniden örnekleme yapılmadı.
+- Doğrulama katları ve test kümesi **hiçbir zaman dengelenmez**; gerçek oranla (%13) değerlendirilir.
+
+**Neden?**
+- Dengesizlik düzeltilmezse model "gerçek" demeye kayar. Etkisini NB'de görüyoruz: 0.5 eşiğinde sahtelerin %37'sini kaçırıyor (duyarlılık 0.625). LogReg aynı eşikte dengeli (duyarlılık 0.827).
+- `class_weight` veriyi değiştirmez, yalnız hatanın ağırlığını değiştirir. Sızıntı riski yoktur ve Pipeline'a ek bir adım gerektirmez.
+- Test gerçek dünyayı temsil etmeli. Gerçek dünyada yorumların yaklaşık %13'ü sahte (Karar 1–2), dengelenmiş bir test performansı olduğundan iyi gösterirdi (H9).
+
+**Neyi seçmedik?**
+- **SMOTE:** Komşu örneklerin arasına yapay örnek üretir. Seyrek TF-IDF vektörlerinde bu "yapay yorumlar" hiçbir gerçek metne karşılık gelmez. Ayrıca yalnız eğitimde ve her katın içinde uygulanması gerekir (hocanın kuralı), bu da ek bir kütüphane (`imblearn`) ve karmaşıklık demek. `class_weight` aynı amaca daha sade yoldan ulaşıyor.
+- **Alt örnekleme (gerçek yorumları atmak):** Bilgi kaybı demek.
+- **NB'nin eşiğini şimdi ayarlamak:** Eşik bir iş kararıdır ve ÇD aşamasında değil, 5. görevde alarm bütçesiyle (%13) birlikte verilecek. PR-AUC eşikten bağımsız olduğu için model karşılaştırmamızı etkilemiyor.
+
+**Jüri sorarsa:**
+*"NB'nin duyarlılığı neden bu kadar düşük?"* → "NB %13'lük sınıf oranını olduğu gibi kullanıyor ve 0.5 eşiğinde sahte demekten çekiniyor. Sıralama başarısı (PR-AUC 0.898) iyi; sorun eşikte. Eşiği alarm bütçesine göre seçince bu fark kapanacak."
+
+---
+
+
+## Neye güvenmiyoruz
+
+1. **ÇD skorları biraz iyimser.** Ayarlar aynı katlarda seçildi, yani en iyi skoru veren ayarı seçmek şansı da seçmek demek. Gerçek performansı test kümesi gösterecek. Test skorunun ÇD'den biraz düşük çıkması beklenir.
+2. **Eğitim skorları neredeyse mükemmel (0.993–0.999).** Yüksek boyutlu TF-IDF'te modeller eğitim verisini büyük ölçüde ezberleyebiliyor. Doğrulama skoru katlar arasında istikrarlı olduğu için genelleme bozulmamış görünüyor, ama 0.08–0.09'luk fark göz ardı edilmemeli.
+3. **NB'nin olasılıkları abartılı.** NB kelimeleri birbirinden bağımsız sayar, bu yüzden olasılıkları 0'a ya da 1'e yığılır. Sıralaması işe yarar, ama olasılık değerleri "yüzde kaç sahte" diye okunmamalı.
+4. **Sahte yorumlar GPT-2 üretimi.** Modeller "GPT-2 metnini insan metninden ayırmayı" öğreniyor. Daha yeni dil modellerinin yazdığı sahte yorumlarda bu performans korunmayabilir.
+5. **LogReg ile NB arasındaki fark küçük (0.021).** "LogReg açıkça daha iyi" değil, "az ama tutarlı biçimde önde" diyebiliriz.
+
+---
