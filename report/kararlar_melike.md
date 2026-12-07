@@ -119,7 +119,43 @@ Pipeline her katta TF-IDF'i **yalnız o katın eğitim kısmına** fit eder, do�
 *"NB'nin duyarlılığı neden bu kadar düşük?"* → "NB %13'lük sınıf oranını olduğu gibi kullanıyor ve 0.5 eşiğinde sahte demekten çekiniyor. Sıralama başarısı (PR-AUC 0.898) iyi; sorun eşikte. Eşiği alarm bütçesine göre seçince bu fark kapanacak."
 
 ---
+**Karar 5 — Modelden kural çıkarma yöntemi**
 
+**Ne karar verdik?**
+
+- Her modelin sahte ve gerçek yönündeki en güçlü 20 terimi çıkarıldı. LogReg'de ağırlık katsayı; NB'de log P(terim | sahte) − log P(terim | gerçek).
+- Her terim bir kurala çevrildi (EĞER yorumda X geçiyorsa → sahte/gerçek) ve üç sayıyla sınandı: -kapsama (kaç eğitim yorumunda geçiyor), doğruluk (bunların kaçı sahte), kararlılık (model 5 eğitim katında yeniden eğitilince terim kaç kez yine ilk 20'de).
+- Kural olarak okunacak terimler en az 100 eğitim yorumunda (≈ %0,6) geçenlerle sınırlandı. Filtresiz tablolar ( en az 100 eğitim yorumuyla sınırlandırılmamış hali) da saklandı.
+- Hepsi eğitim kümesinde yapıldı, test kapalı. Kurallar testten önce sabitlendi.
+
+**Neden?**
+
+- Hoca kuralın alan diliyle yorumlanmasını (H6) ve kural listesinde kapsama ile doğruluğun verilmesini (H8) istiyor.
+- **Katsayı tek başına yanıltıcı.** "the" en büyük katsayılardan birine sahip, ama "the" geçen yorumların yalnız %14,7'si sahte (taban %13). Katsayı kelimenin yoğunluğunu ölçüyor, "geçiyor mu?" kuralının isabetini değil. Kapsama ve doğruluk bu farkı görünür kılıyor.
+- **Asgari kapsama:** Filtresiz NB listesinin sahte yönü 8–25 yorumluk nadir çiftlerden oluşuyordu ("am 32d", "trs 80"; hepsi %100 sahte). Gerçek yorumda hiç geçmeyen terimin oranı şişiyor ve küçük alpha (0,1) bunu yumuşatmıyor (H8: sıfır sayım). 10 yorumluk bir "%100" tesadüf olabilir; 100 yorumda oran güvenilir hale gelir.
+
+**Nasıl karar verdik?** Önce filtresiz tablolara baktık ve NB'nin nadir terimlere takıldığını gördük. Eşiği bunun üzerine koyduk; yani eşik sonuçlar görüldükten sonra kondu. Bu yüzden iki tabloyu birlikte raporluyoruz. Filtre modeli değiştirmiyor, yalnızca hangi terimleri kural olarak okuduğumuzu değiştiriyor. Kontrol: LogReg'in gerçek listesi filtreden sonra hiç değişmedi, sahte listesinde yalnız 60–95 yorumluk dört terim düştü. Yani filtre LogReg'i etkilemedi, yalnız NB'nin sıralamasını düzeltti.
+
+**Neyi seçmedik?**
+
+- **Yalnız katsayıya bakmak:** "the" örneğindeki yanılgıya yol açar.
+- **NB'nin alpha'sını açıklama için büyütmek:** alpha PR-AUC'ye göre seçildi. Açıklamayı güzelleştirmek için modeli değiştirmek, açıkladığımız modeli başka bir model yapar.
+- **Filtresiz NB listesini kural olarak kullanmak:** Verinin %0,15'inden azını kapsayan tesadüfi çiftler.
+- **Tek yorumu tek kelimeyle açıklamak:** Örnek sahte yorumda (olasılık 0,98) hiçbir terimin katkısı 0,5'i geçmiyor; karar birçok küçük sinyalin toplamı.
+
+**Bulgular:**
+
+- **Model konuyu değil üslubu okuyor.** En güçlü terimler bağlaç ve edat. Durak kelimeleri silmeme kararını (Karar 5) doğruluyor.
+- **Gerçek yönü (en net):** Karşıtlık, zaman ve karşılaştırma ifadeleri. LogReg: "even" (1.422 yorum, %98,5 gerçek, 5/5), "after" (1.505, %97,8, 5/5), "though" (752, %98,9, 4/5). NB: "at least" (244, %100, 5/5), "less than" (167, %100, 5/5), "under" (367, %99,5, 5/5).
+- **Sahte yönü:** Değerlendirme klişeleri. NB: "only problem" (167, %71, 5/5), "well developed" (118, %76, 5/5), "will keep" (167, %75, 5/5; LogReg'de de ilk sırada). Kitap yorumu kalıpları da var ("characters were", "story is"). Seyreltme kategori × puan katmanlı olduğu için her kategoride sahte oranı aynı; bu terimler bir kategori etkisi değil, kitap yorumları içindeki GPT-2 klişeleri.
+- **İki model:** Sahte yönünde 3/20 ortak terim ("will keep", "the only", "the pieces"). Gerçek yönünde 0/20, ama tema aynı: LogReg tek işlev kelimelerini ("at", "no"), NB bunların geçtiği ifadeleri ("at least", "and no") seçiyor.
+
+**Jüri sorarsa:**
+
+- "'the' sahteliği mi gösteriyor?" → "Hayır. Katsayısı büyük ama 'the' geçen yorumların sahte oranı tabanla aynı. Model 'the'nin yoğunluğuna dayanıyor; tek başına kural olarak işe yaramıyor."
+- "100 eşiğini neden sonradan koydunuz?" → "NB'nin nadir terimlere takıldığını ancak tabloyu görünce fark ettik. Bu yüzden iki tabloyu da gösteriyoruz; filtre modeli değil, yalnız okuduğumuz terimleri değiştiriyor."
+
+---
 
 ## Neye güvenmiyoruz
 
@@ -128,5 +164,7 @@ Pipeline her katta TF-IDF'i **yalnız o katın eğitim kısmına** fit eder, do�
 3. **NB'nin olasılıkları abartılı.** NB kelimeleri birbirinden bağımsız sayar, bu yüzden olasılıkları 0'a ya da 1'e yığılır. Sıralaması işe yarar, ama olasılık değerleri "yüzde kaç sahte" diye okunmamalı.
 4. **Sahte yorumlar GPT-2 üretimi.** Modeller "GPT-2 metnini insan metninden ayırmayı" öğreniyor. Daha yeni dil modellerinin yazdığı sahte yorumlarda bu performans korunmayabilir.
 5. **LogReg ile NB arasındaki fark küçük (0.021).** "LogReg açıkça daha iyi" değil, "az ama tutarlı biçimde önde" diyebiliriz.
-
+6. **Kurallar GPT-2'ye özgü olabilir.** "even though" gibi ifadeleri yeni dil modelleri rahatça kullanıyor; bu kurallar onların metinlerinde işe yaramayabilir.
+7. **Kurallar ilişki gösterir, sebep değil**. "Model bu kelimeye dayanıyor" deriz; "bu kelime yorumu gerçek yapıyor" demeyiz.
+8. **Kararlılığı 0–2/5 olan terimler** (LogReg: "back", "from", "but it"; NB: "rather than", "beyond", "compared to") kural olarak kullanılmadı. Bunların doğruluğu yüksek olabilir; düşük olan, ilk 20 içindeki sıralarının istikrarı.
 ---
