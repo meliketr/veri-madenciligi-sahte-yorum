@@ -470,6 +470,54 @@ Tasarım (Karar 9.1–9.4) sonuçlardan önce commit edildi (279c88b); aşağıd
 
 ---
 
+## Karar 10 · 9. adım: etik, yanlış alarm kime düşüyor? (ölçümden önce)
+
+Bu bölüm **ölçümden önce** yazıldı ve ayrı commit olarak kaydedildi (2026-12-08). Sonuçlar "Karar 10 · Sonuçlar" bölümünde. Defter: `07`. H13 (etik) notu henüz elimizde yok; not gelince karşılaştırılacak.
+
+### 10.1 Genel cümle yerine ölçüm
+
+**Ne karar verdik?**
+"Model haksızlık yapabilir" demek yerine **yanlış alarmların hangi gerçek yorumlara düştüğünü** ölçüyoruz. Ölçü, her gruptaki **yanlış alarm oranı**: o gruptaki gerçek yorumların kaçta kaçı alarm listesine girdi.
+
+| Grup | Neden bu grup? | Nasıl tanımlanır? |
+|---|---|---|
+| **Uzunluk çeyreği** | Kısa yazan dürüst yorumcu cezalandırılıyor mu? (Karar 8 etik notu) | Kelime sayısı; çeyrek sınırları eğitimden |
+| **Puan (1–5★)** | Olumsuz yorum daha çok işaretlenirse eleştiri susturulmuş olur | `rating` |
+| **Kategori** | Bazı ürün türlerinin dürüst yorumcuları orantısız etkileniyor mu? | `category` |
+| **Dil sadeliği (dolaylı ölçü)** | Yapay zekâ metni dedektörleri anadili İngilizce olmayanların metnini orantısız biçimde "makine yazdı" diye işaretliyor (Liang vd. 2023). Mekanizma tipiklik yöntemimizle aynı: sıradan kelime seçimi. | Yorumdaki kelimelerin eğitimdeki **en sık 500 kelimeden** olma payı; çeyrek sınırları eğitimden |
+
+**Dil sadeliği ölçüsü neden bu?** Veride anadili bilgisi yok; bu yüzden ölçü **dolaylıdır** ve "anadili İngilizce olmayan yazar" demek değildir, "sade kelimelerle yazılmış yorum" demektir. Kelime çeşitliliği (farklı kelime / toplam kelime) de düşünüldü, ama eğitimde uzunlukla korelasyonu ρ = −0,87: uzunluğu ikinci kez ölçerdi. Sık kelime payının uzunlukla korelasyonu ρ = −0,21. İkisi de etiketsiz ölçüldü.
+
+### 10.2 Hangi yöntem, hangi kurulum?
+
+- **Tipiklik (ana yöntem, Karar 9):** etiketsiz yöntemler içinde sahaya çıkabilecek tek yöntem bu (lift > 1 bütün seed'lerde). IF ve LOF rastgele düzeyinde olduğu için sahaya çıkmaz; ölçülmez.
+- **%13 oran, %13 bütçe, 5 seed**, test kümesi. Sonuç seed ortalaması ve en düşük/en yüksek değerle verilir.
+- **Etiketli model (B bölümü):** aynı ölçüm fonksiyonu (`E.yanlis_alarm_gruplara_gore`) `src/evaluation.py` içinde; B bölümü kendi modeline uygular (defter `07`'de not).
+
+### 10.3 "Orantısız" ne demek? (önceden konan kural)
+
+- Bir grubun yanlış alarm oranı **genel yanlış alarm oranının 1,25 katını aşıyorsa** ve bu **5 seed'in hepsinde** böyleyse, grup orantısız etkileniyor sayılır.
+- **1,25 nereden?** ABD'de işe alım ayrımcılığında kullanılan **beşte dört kuralı** (EEOC, 1978): bir grubun olumlu sonuç oranı en iyi grubun %80'inin altındaysa olumsuz etki vardır. Bizde sonuç olumsuz (alarm), oran tersine döner: 1 / 0,8 = 1,25. Hukuki bir eşik değil, alanda yaygın bir kaba kural.
+- Grupta testte **en az 100 gerçek yorum** yoksa sonuç "az örnek" diye işaretlenir, karar verilmez.
+
+### 10.4 Eşiğin yönü (katalogdaki soru)
+
+- **Senaryo A (bizim senaryomuz):** alarm, yorumu silmez; moderatör incelemesine gönderir. Kısıt bir sayıdır (günde kaç yorum incelenebilir), uygun eşik **bütçedir**. Bütçe, F1'e göre en iyi eşikten **daha çok alarm verilen yöndedir** (B bölümü, Karar 6: eşik 0,43 · 0,57; testte yanlış alarm 120 · 82). Gerekçe: incelemenin bedeli düşük; kaçan sahte ise alıcıyı yanıltmaya devam eder.
+- **Bedel sıfır değil:** incelenen masum yorum inceleme bitene kadar bekler (görünürlük gecikir); moderatörler işaretlenmiş yoruma "sahte" demeye eğilimlidir (otomasyon yanlılığı). İnsan incelemesi riski azaltır, sıfırlamaz.
+- **Senaryo B (otomatik silme):** kısıt bir güven düzeyidir ("silinenlerin en az %x'i gerçekten sahte olmalı"; x platformun iş kuralı, ör. %95). Eşik doğrulama kümesinde bu kesinliği sağlayacak şekilde seçilir. Ama olasılıklar kalibre değil ve kesinlik sahte oranına bağlı: oran düşünce aynı eşik daha çok masum yorum siler. Eşik sürekli izlenmeli.
+- **Etiketsiz yöntemler B'de kullanılamaz:** tipikliğin kesinliği %13 bütçede ≈ %21, en şüpheli %1'de bile ≈ %72. Etiketsiz tespit yalnız A'da, insan incelemesinden önce ön eleme olarak işe yarar.
+
+**Neyi seçmedik?**
+- **Yalnız genel etik cümleleri:** Yönerge "kimi mağdur edebilir?" diye soruyor; ölçmeden cevaplamak varsayım olur.
+- **Grupları sonuca bakarak seçmek:** dört grup bu bölümde, ölçümden önce sabitlendi.
+- **Adalet düzeltmesi (gruplara ayrı eşik):** Yanlış alarm oranını eşitler ama gruplara farklı kural uygulamak kendi başına tartışmalı; önce sorunun var olup olmadığını ölçüyoruz.
+
+**Jüri sorarsa:**
+- *"Anadili İngilizce olmayanları ölçtünüz mü?"* "Hayır, veride bu bilgi yok. Sade kelime kullanımını dolaylı ölçü olarak kullandık ve bunu açıkça yazıyoruz."
+- *"1,25 nereden?"* "Beşte dört kuralının tersi; hukuki değil, alanda yaygın bir kaba kural. Ölçümden önce koyduk."
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
