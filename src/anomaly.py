@@ -42,3 +42,31 @@ METHODS = {
     "LOF": lof,
     "Tipiklik (k-komşu)": typicality,
 }
+
+
+# ----------------------------------------------------------------------
+# SONRADAN, KEŞİF AMAÇLI (Karar 9 · Sonuçlar). Ana tabloya girmez.
+# Tanı: tipiklik uzun yorumları da "herkese yakın" buluyor (uzun metnin
+# vektörü ortalamaya yakın düşer). Bu varyant skoru uzunluk çeyreğinin
+# içinde standartlaştırır. Sonuçlar görüldükten sonra eklendi.
+# ----------------------------------------------------------------------
+def typicality_length_adjusted(X_train, X_test, n_words_train, n_words_test,
+                               k: int = N_NEIGHBORS):
+    """Tipiklik skoru, aynı uzunluk çeyreğindeki eğitim yorumlarına göre z-skoru.
+
+    Çeyrek sınırları ve her çeyreğin ortalama/sapması yalnız TRAIN'den
+    öğrenilir (eğitimde her yorumun kendisi komşu sayılmaz). Etiket girmez.
+    """
+    nn = NearestNeighbors(n_neighbors=k + 1, n_jobs=-1).fit(X_train)
+    d_tr, _ = nn.kneighbors(X_train)
+    s_tr = -d_tr[:, 1:].mean(axis=1)           # kendisi hariç k komşu
+    d_te, _ = nn.kneighbors(X_test, n_neighbors=k)
+    s_te = -d_te.mean(axis=1)
+    edges = np.quantile(np.asarray(n_words_train), [0.25, 0.5, 0.75])
+    q_tr = np.searchsorted(edges, np.asarray(n_words_train), side="right")
+    q_te = np.searchsorted(edges, np.asarray(n_words_test), side="right")
+    out = np.empty_like(s_te)
+    for q in range(4):
+        mu, sd = s_tr[q_tr == q].mean(), s_tr[q_tr == q].std()
+        out[q_te == q] = (s_te[q_te == q] - mu) / sd
+    return out
