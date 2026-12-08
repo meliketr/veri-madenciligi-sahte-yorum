@@ -353,6 +353,82 @@ Sonuç: 40.432 → 40.375 satır.
 
 ---
 
+## Karar 9 · 8. adım: etiketsiz tespitin tasarımı (sonuçlardan önce)
+
+Bu bölüm **test sonuçları görülmeden önce** yazıldı ve ayrı bir commit olarak kaydedildi (2026-12-08). Sonuçlar ayrı bir bölümde (Karar 9 · Sonuçlar) verilir; bu bölümdeki seçimler sonuca göre değiştirilmez. Defter: `06`. H11 (anomali) notu henüz elimizde olmadığı için yöntemleri sklearn belgeleri ve kaynak makalelere dayanarak kurduk; not gelince karşılaştırılacak.
+
+### 9.1 Sahte yorum "aykırı" mı? Üç yöntem, iki ayrı varsayım
+
+**Ne karar verdik?**
+Üç etiketsiz yöntem çalıştırılır. İkisi "seyrek olan şüphelidir" der, biri tam tersini:
+
+| Yöntem | Varsayım | Skor (yüksek = şüpheli) |
+|---|---|---|
+| **Isolation Forest (IF)** | Sahte yorum kalabalıktan uzakta durur; az bölmeyle yalnız kalır. | `-score_samples` |
+| **LOF** | Sahte yorum, komşularına göre daha seyrek bir bölgededir. | `-score_samples` |
+| **Tipiklik (k-komşu yakınlığı)** | Makine metni sıradan ve kalıplıdır; kalabalığın ortasında durur. | Eğitimdeki en yakın 20 komşuya ortalama uzaklığın **eksisi** (yakın = şüpheli) |
+
+**Neden?**
+- d3 "en az iki etiketsiz yöntem" istiyor. Klasik anomali yöntemleri IF ve LOF.
+- Ama sahte oranı %13; azınlık, nadir değil. Bu oranda sahteler kendi kalabalık bölgelerini oluşturabilir.
+- GLTR çalışması (Gehrmann vd. 2019) dil modeli metninin çoğunlukla "en olası" kelimelerden oluştuğunu, yani insan metninden daha sıradan olduğunu gösteriyor. Bu, sahtelerin kalabalığın ortasında durması beklentisini veriyor. Tipiklik yöntemi bu beklentiyi sınar.
+- Böylece "sahte yorum aykırı mıdır, sıradan mıdır?" sorusu tek bir yönteme bağlı kalmadan cevaplanır.
+
+**Nasıl karar verdik?**
+Tipiklik yönteminin yönü (yakın = şüpheli) **literatüre dayanarak, sonuçlardan önce** yazıldı. Dürüstlük notu: 2. adımda (EDA) etiketi görerek "sahteler daha kısa" bulgusunu ve 7. adımda "kısa genel övgü kümesinde sahte payı %20" bulgusunu görmüştük. Yön seçiminin gerekçesi bu bulgular değil GLTR; ama bu bulguları bildiğimizi saklamıyoruz.
+
+**Neyi seçmedik?**
+- **IF ya da LOF skorunu sonuca bakıp ters çevirmek:** Yönü etiketle seçmek olur; yöntem artık etiketsiz sayılmaz. IF veya LOF rastgelenin altında kalırsa bunu bulgu olarak raporlarız.
+- **Bir dil modeliyle şaşkınlık (perplexity) hesaplamak:** GLTR'nin asıl yöntemi bu, ama GPT-2'yi çalıştırmak ücretsiz Colab'da yavaş; ayrıca ders kapsamının dışında.
+- **One-Class SVM:** 17 bin satırda yavaş ve ayarı (nu, gamma) etiketsiz seçmek zor.
+
+### 9.2 Temsil: metin ve yüzeysel ölçüler eşit ağırlıkta
+
+**Ne karar verdik?**
+- **Ana temsil:** metin bloğu (TF-IDF → SVD 100 → L2 normalize, 7. adımla aynı) + yüzeysel blok (8 ölçü, standartlaştırılmış, sonra **√8'e bölünmüş**).
+- **Ek tablo:** her yöntem bir de yalnız metin ve yalnız yüzeysel temsille çalıştırılır.
+
+**Neden?**
+- Repodaki ilk `combined_matrix` iki bloğu doğrudan yan yana koyuyordu. Seed 42 eğitim kümesinde ölçtük (etiketsiz): metin bloğunun toplam varyansı 0,81, yüzeysel bloğunki 8,0. İki yorum arasındaki uzaklığın **%91'i** yüzeysel bloktan geliyordu. "İçerik + üslup" diye kurulan temsil fiilen "uzunluk + noktalama" temsiliydi (H10: ölçek tuzağı).
+- **Neden √8?** Bir sayıyı c'ye bölünce varyansı c²'ye bölünür. Standartlaştırılmış 8 sütunun toplam varyansı 8; bunu 1'e indirmek için 8 / c² = 1 → c = √8. 1 hedefi, metin bloğunun tavanıdır: her satır L2 normalize edildiği için metin bloğunun toplam varyansı 1'i geçemez. √8 sütun sayısından gelir; veriden ya da etiketten öğrenilmez.
+- **Ek tablonun gerekçesi:** "Eşit ağırlık" da bir seçim. Üç temsili yan yana göstermek, d'nin "yüzeysel ölçüler mi, içerik mi?" sorusunu etiketsiz yöntemler için de cevaplar.
+
+**Nasıl karar verdik?**
+Ana temsil sonuçlardan önce seçildi. Ek tabloda başka bir temsil daha iyi çıksa bile ana temsil değişmez; bunu raporda açıkça yazarız.
+
+**Neyi seçmedik?**
+- **Tam %50–%50 için √(8 / 0,81) ≈ 3,14:** 0,81 veriden ölçülen ve her seed'de biraz değişen bir sayı. √8 sabit bir kural. √8 ile pay yaklaşık %55 yüzeysel · %45 metin oluyor; "yaklaşık eşit" diye yazıyoruz.
+- **Yalnız metinle çalışmak (7. adım gibi):** Uzunluk ve noktalama, EDA'da en belirgin farklardı; bunları baştan dışarıda bırakmak bilgiyi atmak olur.
+
+### 9.3 Ayarlar etiketsiz ve önceden sabit
+
+| Ayar | Değer | Gerekçe |
+|---|---|---|
+| SVD boyutu | 100 | 7. adımla aynı temsil |
+| IF | `n_estimators=300`, öteki ayarlar varsayılan | Varsayılan 100 ağaç; 300 skoru daha kararlı yapar, sonucu yönlendirmez |
+| LOF | `n_neighbors=20`, `novelty=True` | sklearn varsayılanı; Breunig vd. (2000) 10–50 aralığını öneriyor. Repodaki 35'in gerekçesi yoktu. |
+| Tipiklik | k = 20 komşu, öklid uzaklığı | LOF ile aynı komşuluk, karşılaştırma adil olsun |
+| `contamination` | kullanılmaz | Eşik bütçeyle belirlenir (Karar 2) |
+| Rastgelelik | `random_state = 42` (C.SEED) | Oynaklık bölmeden ölçülür; yöntem rastgeleliği sabit |
+
+- Etiketle ayar seçmek yöntemi etiketli yapar. Bu yüzden ayar araması yok.
+- Sonuçlardan sonra **duyarlılık tablosu** gösterilir: LOF ve tipiklikte k = 10, 20, 50. Bu tablodan ayar seçilmez; yalnız "sonuç ayara ne kadar bağlı?" sorusunu cevaplar.
+
+### 9.4 Fit ve değerlendirme
+
+- Yöntemler **eğitim kümesinde etiketsiz** fit edilir (etiket hiç verilmez), test kümesi skorlanır. Bölmeler etiketli modelle aynıdır (d3: aynı bölme, tek tablo).
+- **5 seed × 2 oran (%13, %5) = 10 bölme.** Ana bütçe %13; %1, %2, %5, %10 bütçeleri de tabloda.
+- Başarı ölçütü Karar 3'teki gibi: %13 bütçede bütün seed'lerde lift > 1; hedef, etiketli modelin yakaladığının en az yarısı.
+- Etiketli model satırı defterde eğitilmez; B bölümünün kaydettiği sonuç dosyasından okunur (`results/tables/alarm_etiketli_<oran>_<seed>.csv`). Dosya yoksa satır tabloya girmez.
+- Sonunda her yöntemin en şüpheli bulduğu ve kaçırdığı yorumlardan örnekler elle okunur (hata mı, keşif mi?).
+
+**Jüri sorarsa:**
+- *"contamination'ı neden %13 yapmadınız?"* "Bu, gerçek oranı modele vermek olur. Eşiği alarm bütçesiyle seçtik (Karar 2)."
+- *"Tipiklik yönünü sonuca bakıp mı seçtiniz?"* "Hayır. Bu bölüm test sonuçlarından önce ayrı bir commit olarak kaydedildi; gerekçesi GLTR."
+- *"Yüzeysel ölçüleri neden √8'e böldünüz?"* "İki bloğun toplam varyansını 1'e eşitlemek için. Bölmeden önce uzaklığın %91'ini yüzeysel ölçüler belirliyordu."
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
