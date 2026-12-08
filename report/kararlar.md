@@ -429,6 +429,47 @@ Ana temsil sonuçlardan önce seçildi. Ek tabloda başka bir temsil daha iyi ç
 
 ---
 
+## Karar 9 · Sonuçlar (8. adım)
+
+Tasarım (Karar 9.1–9.4) sonuçlardan önce commit edildi (279c88b); aşağıdaki ana sonuçlar o tasarımla, değiştirilmeden elde edildi. Defter `06`, tablolar `results/tables/06_*.csv`.
+
+**Ana tablo: %13 bütçe, ana temsil, 5 seed ortalaması**
+
+| Oran | Yöntem | Yakalanan sahte | Lift (ort. · en düşük seed) | Bütün seed'lerde lift > 1 |
+|---|---|---|---|---|
+| %13 | Rastgele | 102 | 1,04 · 0,94 | — |
+| %13 | Isolation Forest | 87 | 0,89 · 0,82 | Hayır |
+| %13 | LOF | 99 | 1,01 · 0,94 | Hayır |
+| %13 | **Tipiklik** | **160** | **1,63 · 1,54** | **Evet** |
+| %5 | Isolation Forest | 36 | 1,05 · 0,90 | Hayır |
+| %5 | LOF | 36 | 1,05 · 0,87 | Hayır |
+| %5 | Tipiklik | 41 | 1,20 · 1,04 | Evet (sınırda) |
+
+**Karar 3'e göre:**
+- **En az ölçüt (lift > 1, bütün seed'ler):** yalnız tipiklik geçti, iki oranda da.
+- **Hedef (etiketli modelin yarısı):** tutmadı. Etiketli model seed 42 · %13'te 635 sahte yakalıyor (B bölümü); tipiklik bunun yaklaşık dörtte biri. Bütün bölmelerde karşılaştırma B bölümünün sonuç dosyalarıyla tamamlanacak.
+
+**Bulgular:**
+1. **Sahte yorum aykırı değil, sıradan.** IF ve LOF rastgele düzeyinde. En şüpheli buldukları yorumlar bağıran, ünlem dolu ya da İngilizce olmayan gerçek yorumlar. Karar 9.1'deki öngörü (GLTR) doğrulandı.
+2. **Kalıp tekrarı:** tipikliğin en şüpheli %1'inde isabet %72 (lift 5,6). Bunlar GPT-2'nin farklı ürünlere yapıştırdığı yarım kalıplar ("The only problem is that it's kind of hard to put"). B bölümünün "only problem" kuralıyla aynı iz.
+3. **Temsil:** tipiklik yalnız metinle 1,64, ana temsille 1,63, yalnız yüzeysel ölçülerle 1,43. Sinyal içerikten geliyor.
+4. **Duyarlılık:** %13 oranda k = 10/20/50'nin hepsinde lift > 1 (1,88 / 1,67 / 1,28); %5 oranda k = 50'de 0,90. Sonuç ayara bağlı.
+
+**Tanı ve sonradan yapılan keşif:**
+- Tipiklik uzunluğu da ölçüyor: skor ile kelime sayısı arasında Spearman 0,41. Alarmların üçte ikisi en uzun çeyrekte ve orada isabet %7 (çeyreğin sahte payı %11,5); kısa ve orta çeyreklerde %45–55. Neden: uzun yorumun vektörü uzayın ortasına düşer, herkese yakın görünür.
+- **Sonradan, keşif amaçlı varyant:** skor aynı uzunluk çeyreğindeki eğitim yorumlarına göre standartlaştırıldı (sınırlar ve ortalamalar yalnız eğitimden, etiket yok). Lift %13 oranda 1,63 → 2,04, %5 oranda 1,20 → 1,74. **Bu varyant sonuçlar görüldükten sonra kurulduğu için ana sonuç değildir;** yalnız tanıyı doğrular. Hedefe yine ulaşmıyor.
+
+**Neye güvenmiyoruz?**
+- "Sıradanlık" GPT-2'ye özgü olabilir; daha yeni dil modellerinde kalıp tekrarı azalabilir.
+- Tipiklik yönünü literatüre dayanarak seçtik, ama EDA'da "sahteler kısa" bulgusunu daha önce görmüştük.
+- %5 oranda sonuç sınırda (en düşük seed 1,04) ve k'ya duyarlı.
+
+**Jüri sorarsa:**
+- *"Etiketsiz yöntemler başarısız mı?"* "Klasik anomali yöntemleri evet, çünkü sahte yorum aykırı değil. Tipiklik bütün seed'lerde rastgeleyi geçiyor ama etiketli modelin dörtte birinde kalıyor. d3'ün sorusuna cevabımız: bu veride etiketin yerini tutmuyor."
+- *"Uzunluk düzeltmesi daha iyi; neden ana sonuç değil?"* "Çünkü sorunu sonuçlara bakarak bulduk. Sonuca göre yöntem değiştirmek, testte ayar yapmanın gizli hâli olur. Bu yüzden ayrı tabloda, 'sonradan' etiketiyle veriyoruz."
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
