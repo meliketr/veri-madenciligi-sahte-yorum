@@ -160,42 +160,60 @@ Pipeline her katta TF-IDF'i **yalnız o katın eğitim kısmına** fit eder, do�
 ## Karar 6 — Eşik: %13 alarm bütçesi
  
 **Ne karar verdik?**
-- **Ana eşik %13 alarm bütçesi:** Her modelin en şüpheli %13 yorumu "sahte" sayılır. 0,5 olasılık eşiği yalnız karşılaştırma için raporlanır.
+- **Ana eşik %13 alarm bütçesi:** Her modelin en şüpheli %13 yorumu "sahte" sayılır.
 - **Ana model LogReg** (ÇD PR-AUC 0,919). NB ikinci model olarak raporlanır.
-- İki karar da **test açılmadan**, eğitim kümesinin katlar dışı tahminleriyle verildi. Test sonucuna göre değiştirilmez.
+- İki karar da **test açılmadan**, eğitimin katlar dışı tahminleriyle verildi; test sonucuna göre değiştirilmez.
  
 **Neden?**
-- **Eşik bir iş kararıdır (H9).** Platform her alarmı bir insana inceletir ve inceleme kapasitesi sınırlıdır. Bütçe bu kapasiteyi temsil eder. Alarm silme değil, incelemeye göndermedir.
-- **Adil karşılaştırma.** 0,5 eşiği iki modele eşit davranmıyor: LogReg yorumların %12,4'üne, NB yalnız %8,4'üne alarm veriyor. Bütçeyle iki model aynı sayıda alarm verir ve kimin daha çok sahte yakaladığı doğrudan görülür.
-- **Proje bütünlüğü.** Etiketsiz yöntemler de %13 bütçeyle ölçülüyor (Karar 2–3). Karar 3'teki başarı ölçütü ancak aynı bütçeyle karşılaştırılabilir.
+- **Eşik bir iş kararıdır (H9).** Platform her alarmı bir insana inceletir; inceleme kapasitesi sınırlıdır. Bütçe bu kapasiteyi temsil eder. Alarm silme değil, incelemeye göndermedir.
+- **Adil karşılaştırma:** Bütçeyle iki model aynı sayıda alarm verir.
+- **Proje bütünlüğü:** Etiketsiz yöntemler de %13 bütçeyle ölçülüyor (Karar 2–3).
  
 **Nasıl karar verdik?**
-Eğitimdeki her yorum, onu görmemiş modelden skor aldı (5 kat, `cross_val_predict`). Aynı skorlara iki eşik uygulandı:
+1. Eğitimdeki her yorum, onu görmemiş modelden skor aldı (5 kat, `cross_val_predict`). Eşiği eğitimde aramak meşrudur; yasak olan teste bakmaktır (H9).
+2. Bütün olasılık eşikleri tarandı, F1'i en yükselten bulundu.
+3. Bu en iyi olasılık eşiği ile %13 bütçe karşılaştırıldı.
+4. **Seçim kuralı (önceden):** En iyi olasılık eşiği bütçeden belirgin biçimde iyiyse (F1 farkı ÇD sapmasını aşarsa) hangi hatanın daha pahalı olduğu tartışılır; değilse iş gerekçesi olan bütçe seçilir.
  
-| Model | Eşik | Alarm oranı | Kesinlik | Duyarlılık | F1 | Yakalanan | Kaçan | Yanlış alarm |
-|---|---|---|---|---|---|---|---|---|
-| LogReg | 0,5 | %12,4 | 0,866 | 0,827 | 0,846 | 1.873 | 393 | 291 |
-| LogReg | %13 bütçe | %13,0 | 0,839 | 0,839 | 0,839 | 1.901 | 365 | 365 |
-| NB | 0,5 | %8,4 | 0,964 | 0,625 | 0,759 | 1.417 | 849 | 53 |
-| NB | %13 bütçe | %13,0 | 0,820 | 0,820 | 0,820 | 1.857 | 409 | 409 |
+| Model | Aday | Eşik | Alarm oranı | Kesinlik | Duyarlılık | F1 |
+|---|---|---|---|---|---|---|
+| LogReg | F1 en iyi | 0,57 | %11,8 | 0,891 | 0,808 | 0,848 |
+| LogReg | %13 bütçe | 0,43 | %13,0 | 0,839 | 0,839 | 0,839 |
+| NB | F1 en iyi | 0,23 | %12,6 | 0,833 | 0,808 | 0,821 |
+| NB | %13 bütçe | 0,21 | %13,0 | 0,820 | 0,820 | 0,820 |
  
-- **LogReg'de iki eşik neredeyse aynı.** 0,5 zaten %12,4 alarm veriyor. Bütçe 28 sahteyi daha yakalıyor, karşılığında 74 yanlış alarm daha veriyor (F1 −0,007). Bütçe LogReg'i zayıflatmıyor.
-- **NB'de fark büyük.** 0,5'te NB sahtelerin %37'sini kaçırıyor. Bütçeyle 440 sahte daha yakalıyor, 356 yanlış alarm daha veriyor ve F1 0,759'dan 0,820'ye çıkıyor.
-- **0,5 eşiği modeller arasındaki farkı abartıyordu.** 0,5'te F1 farkı 0,087; eşit bütçede 0,019. NB'nin görünen zayıflığının çoğu modelden değil eşikten geliyordu. Eşit bütçedeki fark PR-AUC farkıyla (0,021) tutarlı.
-- **Bütçede kesinlik = duyarlılık.** Alarm sayısı sahte sayısına eşit olduğu için her yanlış alarma bir kaçan sahte karşılık gelir.
-- **Yanlış alarmın bedeli:** LogReg bütçede 365 gerçek yorumu incelemeye gönderiyor. Bu, gerçek yorumların %2,4'ü (365 / 15.161).
+- **Bütçenin F1 kaybı LogReg'de 0,009, NB'de 0,001.** İkisi de F1'in ÇD sapmasından (±0,015) küçük → kurala göre bütçe seçildi.
+- **NB'de bütçe zaten en iyi nokta:** iki eşik neredeyse aynı (0,23 ve 0,21). NB'nin en iyi eşiği 0,5'in çok altında; olasılıkları aşağı kayık.
+- **LogReg'de eşik kritik değil:** F1 eğrisi 0,3–0,8 arasında düz; olasılıklar 0'a ve 1'e yığılmış (C = 30).
+- **LogReg'de F1 en iyi eşiğin bedeli:** alarm %11,8'e iniyor, duyarlılık 0,839 → 0,808 düşüyor (≈ 70 sahte daha kaçıyor). F1 bunu iki hata eşit pahalıymış gibi değerlendiriyor.
+- **Eşit bütçede modeller arası F1 farkı 0,019**, PR-AUC farkıyla (0,021) tutarlı.
+- **Yanlış alarmın bedeli:** LogReg bütçede 365 gerçek yorumu (gerçeklerin %2,4'ü) incelemeye gönderiyor.
  
-**Beklentimizden farklı çıkan:** `class_weight="balanced"` yüzünden LogReg'in 0,5'te çok fazla alarm vereceğini düşünmüştük. Vermedi (%12,4). C = 30 ile model eğitim verisini çok iyi ayırıyor ve olasılıkları 0'a ya da 1'e yakın; bu durumda sınıf ağırlığı eşik noktasını pek kaydırmıyor. NB için beklentimiz (az alarm, düşük duyarlılık) doğrulandı.
+**Yol: PR-AUC'den eşiğe**
+1. **Model seçimi eşikten bağımsız yapıldı (Karar 9–10).** PR-AUC bütün eşiklerin özeti: "model sahteleri ne kadar iyi sıralıyor?" LogReg 0,919, NB 0,898.
+2. **5.1 tablosundaki kesinlik, duyarlılık ve F1 sklearn'ün varsayılan 0,5 eşiğine bağlıydı.** NB'nin 0,625 duyarlılığı bu yüzden; sıralaması değil eşiği sorunluydu.
+3. **Eşik ayrı bir karar olarak, eğitimin katlar dışı skorlarında verildi:** tarama → en iyi olasılık eşiği → bütçeyle karşılaştırma → seçim kuralı.
+4. **Bütçe, PR eğrisi üzerindeki bir nokta.** PR-AUC sıralamayı bütün eşiklerde özetler; bütçe bu eğrinin "%13 alarm" noktasıdır. Eşit bütçede LogReg 1.901, NB 1.857 sahte yakalıyor: PR-AUC'deki sıralama bu noktada da korunuyor.
+ 
+**Eksik kaldığımız yerler:**
+- **Seçim kuralı taramayı gördükten sonra yazıldı.** Bütçenin iş gerekçesi (kapasite, Karar 2–3) önceden vardı; "F1 farkı ÇD sapmasını aşarsa" kuralı ise ilk tarama sonuçları görüldükten sonra yazıya döküldü. Kural sonucu değiştirmiyor (fark 0,009), ama önceden kaydedilmiş bir kural değil.
+- **F1 en iyi eşik aynı skorlarda hem bulundu hem ölçüldü.** Bu, rakibi biraz iyimser gösterir; gerçek kazanç 0,009'dan da küçük olabilir. Temiz yol: eşiği her katın eğitim kısmında bulup doğrulama kısmında ölçmek (iç içe ÇD).
+- **Karşılaştırmadaki ±0,015, 0,5 eşiğindeki F1'in ÇD sapması.** İki kuralı kat kat ölçüp eşleştirilmiş farkın sapmasına bakmak daha doğru olurdu; burada yaklaşık bir ölçü olarak kullanıldı.
+- **%13 kapasite bir varsayım.** Gerçek bir platformun inceleme kapasitesi ya da hata maliyetleri elimizde yok. Bütçenin sahte oranına eşit olması da bizim seyreltme seçimimizden geliyor (Karar 1); gerçek dünyada sahte oranı bilinmez ve değişir. 7. görevde %5 oranıyla bu varsayımı sınayacağız.
+- **Olasılıklar kalibre değil.** "0,7 = %70 sahte" diye okunamaz. Bütçe sıraya baktığı için sonucu etkilemiyor, ama maliyet temelli bir eşik kullanmak istesek önce kalibrasyon gerekirdi.
+- **Testte bütçe, test kümesinin tamamına birlikte uygulanıyor.** Gerçek kullanımda yorumlar parti parti gelir; her partide en şüpheli %13 seçilir ve eşik partiden partiye oynar.
  
 **Neyi seçmedik?**
-- **0,5'i ana eşik yapmak:** "İki hata eşit pahalı" varsayımına dayanıyor ve modellere farklı sayıda alarm verdiriyor.
-- **F1'i en yükselten eşik:** F1'i iş amacı değil, matematiksel bir uzlaşma belirler. Alarm sayısı kapasiteden bağımsız kalır.
+- **F1'i en yükselten eşik:** F1 iki hatayı eşit pahalı sayar ve alarm sayısını kapasiteden bağımsız bırakır. Kazancı sapmanın altında.
+- **sklearn'ün varsayılanı 0,5:** Tarama 0,5'i de kapsıyor; en iyi eşik tanım gereği ondan kötü olamaz. 5.1 tablosundaki kesinlik, duyarlılık ve F1'in bu eşikle hesaplandığı unutulmamalı (NB'nin 0,625 duyarlılığı bu eşiğin sonucu).
 - **Eşiği testte seçmek:** Test sızar (H9).
-- **Bütçeyi daha düşük tutmak (%1–%10):** Bu bütçeler 7. görevde duyarlılık analizi olarak raporlanacak. Ana bütçe sahte oranına eşit tutuldu: beklenen sahte sayısı kadar alarm.
+- **Daha düşük bütçeler (%1–%10):** 7. görevde duyarlılık analizi olarak raporlanacak. Ana bütçe sahte oranına eşit: beklenen sahte sayısı kadar alarm.
  
 **Jüri sorarsa:**
-- *"Eşik neden 0,5 değil?"* → "Eşik bir iş kararı. Platformun inceleme kapasitesini %13 bütçeyle temsil ettik. 0,5 iki modele farklı sayıda alarm verdiriyordu: NB'nin sahtelerin %37'sini kaçırmasının sebebi modelden çok eşikti."
-- *"Eşiği nasıl seçtiniz, teste baktınız mı?"* → "Hayır. Karar eğitim kümesinin katlar dışı tahminleriyle, test açılmadan verildi."
+- *"Başka eşik denediniz mi?"* → "Bütün olasılık eşiklerini eğitimde taradık. F1'i en yükselten eşik bütçeden yalnız 0,009 iyi, bu da ÇD sapmasının altında. Bu yüzden iş gerekçesi olan bütçeyi seçtik."
+- *"Teste baktınız mı?"* → "Hayır. Eşik ve ana model test açılmadan sabitlendi."
+ 
+---
  
 
 ---
