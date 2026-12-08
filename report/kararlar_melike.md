@@ -214,6 +214,41 @@ Pipeline her katta TF-IDF'i **yalnız o katın eğitim kısmına** fit eder, do�
 - *"Teste baktınız mı?"* → "Hayır. Eşik ve ana model test açılmadan sabitlendi."
  
 ---
+ ## Karar 7 — Test değerlendirmesi ve sonuç
+ 
+**Ne yaptık?**
+Model (LogReg C = 30, NB alpha = 0,1), ana eşik (%13 bütçe) ve ana model (LogReg) sabitlendikten sonra test kümesi **bir kez** açıldı (5.809 yorum, 755'i sahte, %13). Test dengelenmedi. Raporlanan: iki model ana eşikte, rakip olarak eğitimde bulunan F1 en iyi olasılık eşiği, iki taban model, karışıklık matrisleri, ÇD–test karşılaştırması, ROC ve PR eğrileri.
+ 
+**Neden böyle?**
+- Hocanın değerlendirme için "olmazsa olmaz" listesi (H9): karışıklık matrisi, seçilen ölçüt ve gerekçesi, "hepsi çoğunluk" karşılaştırması, ortalama ± sapma. İlk üçü burada, sonuncusu ÇD tablosunda (5.1).
+- Test, seçimlerin hiçbirine katılmadığı için modelin görülmemiş veride ne yapacağının tek dürüst ölçüsü.
+ 
+**Sonuçlar:**
+ 
+| Model | Kural | PR-AUC | Yakalanan / 755 | Kaçan | Yanlış alarm | Kesinlik | Duyarlılık | F1 |
+|---|---|---|---|---|---|---|---|---|
+| **LogReg** | **%13 bütçe** | **0,925** | **635** | **120** | **120** | 0,841 | 0,841 | 0,841 |
+| LogReg | F1 en iyi (0,566) | 0,925 | 619 | 136 | 82 | 0,883 | 0,820 | 0,850 |
+| NB | %13 bütçe | 0,897 | 615 | 140 | 140 | 0,815 | 0,815 | 0,815 |
+| NB | F1 en iyi (0,226) | 0,897 | 620 | 135 | 163 | 0,792 | 0,821 | 0,806 |
+| Taban: hepsi gerçek | — | 0,130 | 0 | 755 | 0 | — | 0 | 0 |
+| Taban: rastgele | — | 0,134 | 115 | 640 | 631 | 0,154 | 0,152 | 0,153 |
+ 
+- **Tabana göre:** LogReg'in PR-AUC'si rastgelenin yaklaşık 7 katı. "Hepsi gerçek" 0,870 doğruluk alıyor ama tek sahte yakalamıyor; LogReg 0,959 doğrulukla 755 sahteden 635'ini yakalıyor.
+- **Karışıklık matrisi (LogReg, bütçe):** Sahtelerin %84'ü yakalandı, 120'si kaçtı. 755 alarmın 120'si yanlış; bu, gerçek yorumların %2,4'ü (120 / 5.054). Eğitimdeki oranla (%2,4) aynı.
+- **ÇD iyimser çıkmadı:** LogReg ÇD 0,919 → test 0,925 (+0,006), NB 0,898 → 0,897 (−0,002). İkisi de ÇD sapmasının içinde. Ayar seçiminin iyimserliği küçükmüş.
+- **Modeller:** Eşit bütçede LogReg 20 sahte daha yakalıyor, 20 yanlış alarm daha az veriyor. PR eğrisinde LogReg hemen her noktada NB'nin üstünde.
+- **Rakip eşik testte:** LogReg'de F1 en iyi eşik yine +0,009 F1 veriyor (eğitimdekiyle aynı). NB'de ise testte **bütçeden kötü** (0,806 < 0,815): eğitimde bulunan sabit 0,226 testte %13,5 alarm verdi. Sabit olasılık eşiği yeni veriye taşınınca kayabiliyor; bütçe alarm sayısını sabit tuttuğu için bundan etkilenmiyor. Karar değişmedi; bu yalnız bir gözlem.
+- **ROC ve PR:** ROC'da iki model neredeyse üst üste (0,98 ve 0,97). PR eğrisi farkı daha açık gösteriyor (0,93 ve 0,90). Dengesiz veride PR'yi ana ölçüt seçmemizin (Karar 9) görsel kanıtı.
+ 
+**Neye güvenmiyoruz?**
+- **Test tek bir bölme:** Test sonucunun sapması yok; 0,925 tek bir sayı. 7. görevde 5 seed × 2 oran ile tekrarlanacak.
+- **Testin ÇD'den biraz yüksek çıkması modelin "daha iyi" olduğu anlamına gelmiyor;** fark sapmanın içinde, şans payı.
+- **Sonuç bu veri kümesine özgü:** GPT-2 metinleri, Amazon kategorileri, %13 sahte oranı.
+ 
+**Jüri sorarsa:**
+- *"Teste kaç kez baktınız?"* → "Bir kez. Model, ayar, eşik ve ana model test açılmadan sabitlendi."
+- *"Model gerçekte ne yapar?"* → "Platform en şüpheli %13'ü incelerse, sahtelerin %84'ünü yakalar; incelenen her 100 yorumun 84'ü gerçekten sahte olur. Gerçek yorumların %2,4'ü yanlışlıkla incelemeye düşer."
  
 
 ---
