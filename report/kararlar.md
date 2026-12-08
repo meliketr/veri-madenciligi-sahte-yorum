@@ -492,7 +492,7 @@ Bu bölüm **ölçümden önce** yazıldı ve ayrı commit olarak kaydedildi (20
 
 - **Tipiklik (ana yöntem, Karar 9):** etiketsiz yöntemler içinde sahaya çıkabilecek tek yöntem bu (lift > 1 bütün seed'lerde). IF ve LOF rastgele düzeyinde olduğu için sahaya çıkmaz; ölçülmez.
 - **%13 oran, %13 bütçe, 5 seed**, test kümesi. Sonuç seed ortalaması ve en düşük/en yüksek değerle verilir.
-- **Etiketli model (B bölümü):** aynı ölçüm fonksiyonu (`E.yanlis_alarm_gruplara_gore`) `src/evaluation.py` içinde; B bölümü kendi modeline uygular (defter `07`'de not).
+- **Etiketli model (B bölümü):** aynı ölçüm fonksiyonu (`etik.yanlis_alarm_gruplara_gore`) `src/etik.py` içinde; B bölümü kendi modeline uygular (defter `07`'de not).
 
 ### 10.3 "Orantısız" ne demek? (önceden konan kural)
 
@@ -515,6 +515,52 @@ Bu bölüm **ölçümden önce** yazıldı ve ayrı commit olarak kaydedildi (20
 **Jüri sorarsa:**
 - *"Anadili İngilizce olmayanları ölçtünüz mü?"* "Hayır, veride bu bilgi yok. Sade kelime kullanımını dolaylı ölçü olarak kullandık ve bunu açıkça yazıyoruz."
 - *"1,25 nereden?"* "Beşte dört kuralının tersi; hukuki değil, alanda yaygın bir kaba kural. Ölçümden önce koyduk."
+
+---
+
+## Karar 10 · Sonuçlar (9. adım)
+
+Tasarım (Karar 10.1–10.4) ölçümden önce commit edildi (70c7e6d). Tipiklik, %13 oran, %13 bütçe, 5 seed. Genel yanlış alarm oranı: gerçek yorumların ≈ %11,8'i. Defter `07`, tablo `results/tables/07_yanlis_alarm_gruplar_ozet.csv`.
+
+| Boyut | Orantısız grup (kat > 1,25, 5 seed'in hepsinde) | Kat (ort. · en düşük) | En az etkilenen |
+|---|---|---|---|
+| Uzunluk | **En uzun çeyrek** | **2,93 · 2,87** | Kısa ve orta çeyrekler (0,30–0,37) |
+| Kategori | **Books**, **Kindle_Store** | 2,13 · 1,82 ve 2,09 · 1,94 | Pet_Supplies (0,43), Clothing (0,46) |
+| Puan | **4★** | 1,33 · 1,29 | 1★ (0,78), 5★ (0,83) |
+| Dil sadeliği | 2. çeyrek (çeşitliye yakın) | 1,32 · 1,27 | **En sade** çeyrek (0,51) |
+
+**Bulgular:**
+1. **En çok zarar gören, en faydalı yorumlar.** Uzun ve ayrıntılı gerçek yorumların yanlış alarm oranı genelin yaklaşık 3 katı; alarm listesindeki gerçek yorumların çoğu buradan geliyor. Alıcıya en çok bilgi veren yorumcular en çok incelemeye düşüyor. Bu, Karar 9'daki tanının (tipiklik uzunluğu da ölçüyor) etik karşılığı.
+2. **Kitap yorumcuları iki kat etkileniyor.** Books ve Kindle_Store'da kat ≈ 2,1. Örnekler: "Good read. I really enjoyed the characters in the book." Kitap yorumlarının dili kalıplı; GPT-2'nin kitap kalıplarına (Karar 9: "characters were", "story is") benziyor.
+3. **Puan: orta puanlar biraz fazla.** 4★ orantısız (1,33); 2★ ve 3★ ortalamada 1,25'in üstünde ama her seed'de değil. 1★ ve 5★ daha az işaretleniyor. "Olumsuz yorumu susturma" riski bu yöntemde belirgin değil, ama orta puanlı dengeli eleştiriler daha çok incelemeye düşüyor.
+4. **Dil sadeliği öngörüsü tutmadı.** Liang vd. (2023) sade metnin daha çok işaretlenmesini öngörürdü; bizde en sade çeyrek en az etkileniyor (0,51). Olası neden: uzun yorumlar daha çeşitli kelime kullanıyor ve uzunluk etkisi sadelik etkisini bastırıyor (ölçünün uzunlukla korelasyonu −0,21). Bu yöntemde sade yazan yorumcu korunuyor görünüyor; ama ölçü dolaylı ve uzunluktan tam ayrılmış değil.
+
+**Kimi mağdur edebilir? (yönergenin sorusu)**
+- **Ayrıntılı yorum yazan dürüst kullanıcılar ve kitap yorumcuları:** yorumları incelemede bekler, moderatör yanılırsa gizlenir.
+- **Satıcılar:** ayrıntılı olumlu yorumları geciken satıcı haksız yere zarar görür (katalogdaki "masum satıcı").
+- **Alıcılar:** sahtelerin çoğu kaçıyor (tipiklik %21 kesinlik, %21 yakalama); sahte yorumlar yayında kalır.
+- **Yapay zekâ yardımıyla yazan dürüst kullanıcılar:** etiket "GPT-2 metni", "sahte yorum" değil. Gerçek hayatta sahtelerin çoğunu para karşılığı insanlar yazar; model onları kaçırır, dil modeliyle yazılmış dürüst yorumu işaretleyebilir.
+
+**Kötüye kullanım ve mahremiyet:**
+- Kural listesi ("even", "at least", "only problem") yayımlanırsa sahte üretenler bu kelimelerden kaçınmayı öğrenir. Raporda kurallar açıklama için verilir; sahada liste gizli tutulmalı.
+- Yorum metinleri isim ve aile bilgisi içerebiliyor (ör. "my son's ..."); rapor ve sunumda örnek yorumlar kısaltılarak verilir. Veri Amazon'un kamuya açık yorumları ve GPT-2 metinleri; KVKK açısından kamuya açık olması kişisel veri olmadığı anlamına gelmez.
+
+**Önlemler (sahaya çıkarsa):**
+- Model yalnız incelemeye gönderir, silmez (Senaryo A); otomatik gizleme yok.
+- Moderatöre skor değil gerekçe gösterilir; otomasyon yanlılığına karşı alarmların bir kısmı kör (işaretsiz) incelenir.
+- Yorumcuya itiraz yolu.
+- Bu tablo düzenli tekrarlanır; uzun yorumlar ve kitap kategorisi için ayrı izleme.
+- Uzunluk etkisini azaltan varyant (Karar 9 · Sonuçlar, sonradan keşif) bu orantısızlığı da azaltabilir; ana sonuç olmadığı için burada ölçülmedi.
+
+**Neye güvenmiyoruz?**
+- Ölçüm yalnız etiketsiz tipiklik için; sahaya çıkacak asıl model etiketli model. Onun için aynı ölçüm B bölümünde yapılacak (`07`, 9.4 notu).
+- Dil sadeliği dolaylı bir ölçü; anadili bilgisi değil.
+- 1,25 kuralı hukuki bir eşik değil, kaba bir kural.
+- Gruplar birbirinden bağımsız değil (kitap yorumları uzun); hangisinin asıl neden olduğunu bu tablo ayırmıyor.
+
+**Jüri sorarsa:**
+- *"Modeliniz kimi cezalandırıyor?"* "Etiketsiz yöntemimiz uzun, ayrıntılı yorum yazanları ve kitap yorumcularını genelin 2–3 katı incelemeye gönderiyor. Bu yüzden yalnız insan incelemesi senaryosunda kullanılabilir."
+- *"Eşiği hangi yöne kaydırdınız?"* "Daha çok alarm yönüne; çünkü alarm silme değil inceleme. Otomatik silme olsaydı kesinliği yüksek bir eşik seçerdik ve etiketsiz yöntemler o senaryoda hiç kullanılamazdı (Karar 10.4)."
 
 ---
 
