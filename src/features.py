@@ -121,3 +121,17 @@ def combined_matrix(train: pd.DataFrame, test: pd.DataFrame,
         Xte.append(srf.transform(surface_features(test[C.TEXT_COL])))
         fitted["surface"] = srf
     return np.hstack(Xtr), np.hstack(Xte), fitted
+
+
+def common_word_share(train_texts: pd.Series, texts: pd.Series, top: int = 500) -> pd.Series:
+    """Dil sadeliği (dolaylı ölçü, Karar 10.1): yorumdaki kelimelerin, EĞİTİMDE
+    en sık geçen `top` kelimeden olma payı. Sözlük yalnız train'den öğrenilir.
+
+    Kelime çeşitliliği (TTR) yerine bu: TTR uzunlukla ρ = −0,87, bu ölçü −0,21.
+    Anadili bilgisi değildir; "sade kelimelerle yazılmış" demektir.
+    """
+    from collections import Counter
+    tok = lambda s: s.fillna("").str.lower().str.findall(r"[a-z']+")
+    cnt = Counter(w for t in tok(train_texts) for w in t)
+    vocab = {w for w, _ in cnt.most_common(top)}
+    return tok(texts).apply(lambda t: np.mean([w in vocab for w in t]) if t else np.nan)
