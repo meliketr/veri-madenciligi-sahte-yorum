@@ -242,7 +242,7 @@ Model (LogReg C = 30, NB alpha = 0,1), ana eşik (%13 bütçe) ve ana model (Log
 - **ROC ve PR:** ROC'da iki model neredeyse üst üste (0,98 ve 0,97). PR eğrisi farkı daha açık gösteriyor (0,93 ve 0,90). Dengesiz veride PR'yi ana ölçüt seçmemizin (Karar 9) görsel kanıtı.
  
 **Neye güvenmiyoruz?**
-- **Test tek bir bölme:** Test sonucunun sapması yok; 0,925 tek bir sayı. 7. görevde 5 seed × 2 oran ile tekrarlanacak.
+- **Test tek bir bölme:** Test sonucunun sapması yok; 0,925 tek bir sayı. 7. görevde 5 seed × 2 oran ile tekrarlanacak. → Kapandı (Karar 9): 5 seed'de PR-AUC 0,923 ± 0,006.
 - **Testin ÇD'den biraz yüksek çıkması modelin "daha iyi" olduğu anlamına gelmiyor;** fark sapmanın içinde, şans payı.
 - **Sonuç bu veri kümesine özgü:** GPT-2 metinleri, Amazon kategorileri, %13 sahte oranı.
  
@@ -358,6 +358,6 @@ Katalogdaki iki soruyu (d, 🔎) ölçtük: "Metin dışı sütunlar tek başın
 4. **Sahte yorumlar GPT-2 üretimi.** Modeller "GPT-2 metnini insan metninden ayırmayı" öğreniyor. Daha yeni dil modellerinin yazdığı sahte yorumlarda bu performans korunmayabilir.
 5. **LogReg ile NB arasındaki fark küçük (0.021).** "LogReg açıkça daha iyi" değil, "az ama tutarlı biçimde önde" diyebiliriz.
 6. **Kurallar GPT-2'ye özgü olabilir.** "even though" gibi ifadeleri yeni dil modelleri rahatça kullanıyor; bu kurallar onların metinlerinde işe yaramayabilir.
-7. **Kurallar ilişki gösterir, sebep değil**. "Model bu kelimeye dayanıyor" deriz; "bu kelime yorumu gerçek yapıyor" demeyiz.
+7. **Kurallar ilişki gösterir, sebep değil**. "Model bu kelimeye dayanıyor" deriz; "bu kelime yorumu gerçek yapıyor" demeyiz. 
 8. **Kararlılığı 0–2/5 olan terimler** (LogReg: "back", "from", "but it"; NB: "rather than", "beyond", "compared to") kural olarak kullanılmadı. Bunların doğruluğu yüksek olabilir; düşük olan, ilk 20 içindeki sıralarının istikrarı.
 ---
