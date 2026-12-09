@@ -1,0 +1,6 @@
+yontem,etiket_kullanir,alarm_butcesi,alarm_N,yakalanan_sahte,yanlis_alarm,precision,recall,rastgele_beklenen,rastgeleye_gore_kat,PR_AUC
+LogReg (etiketli),Evet,%1,58,58,0,1.0,0.0768,7.5,7.69,0.918
+LogReg (etiketli),Evet,%2,116,116,0,1.0,0.1536,15.1,7.69,0.918
+LogReg (etiketli),Evet,%5,290,289,1,0.9966,0.3828,37.7,7.67,0.918
+LogReg (etiketli),Evet,%10,581,545,36,0.938,0.7219,75.5,7.22,0.918
+LogReg (etiketli),Evet,%13,755,634,121,0.8397,0.8397,98.1,6.46,0.918
