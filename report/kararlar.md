@@ -433,21 +433,29 @@ Ana temsil sonuçlardan önce seçildi. Ek tabloda başka bir temsil daha iyi ç
 
 Tasarım (Karar 9.1–9.4) sonuçlardan önce commit edildi (279c88b); aşağıdaki ana sonuçlar o tasarımla, değiştirilmeden elde edildi. Defter `06`, tablolar `results/tables/06_*.csv`.
 
-**Ana tablo: %13 bütçe, ana temsil, 5 seed ortalaması**
+**Ana tablo (d3 ek çıktısı): %13 bütçe, ana temsil, 5 seed ortalaması**
 
-| Oran | Yöntem | Yakalanan sahte | Lift (ort. · en düşük seed) | Bütün seed'lerde lift > 1 |
-|---|---|---|---|---|
-| %13 | Rastgele | 102 | 1,04 · 0,94 | — |
-| %13 | Isolation Forest | 87 | 0,89 · 0,82 | Hayır |
-| %13 | LOF | 99 | 1,01 · 0,94 | Hayır |
-| %13 | **Tipiklik** | **160** | **1,63 · 1,54** | **Evet** |
-| %5 | Isolation Forest | 36 | 1,05 · 0,90 | Hayır |
-| %5 | LOF | 36 | 1,05 · 0,87 | Hayır |
-| %5 | Tipiklik | 41 | 1,20 · 1,04 | Evet (sınırda) |
+Alarm sayısı: %13 oranda 755 (testte 755 sahte), %5 oranda 692 (testte 266 sahte). Etiketli satır B bölümünün 10 bölme dosyalarından (`kararlar_melike.md`, Karar 9).
+
+| Oran | Yöntem | Etiket kullanır | Yakalanan sahte | Yanlış alarm | Lift (ort. · en düşük seed) | Bütün seed'lerde lift > 1 | Etiketliye oran (ort. · en düşük–en yüksek) |
+|---|---|---|---|---|---|---|---|
+| %13 | Rastgele | Hayır | 102 | 653 | 1,04 · 0,94 | — | 0,16 |
+| %13 | Isolation Forest | Hayır | 87 | 668 | 0,89 · 0,82 | Hayır | 0,14 |
+| %13 | LOF | Hayır | 99 | 656 | 1,01 · 0,94 | Hayır | 0,15 |
+| %13 | **Tipiklik** | Hayır | **160** | **595** | **1,63 · 1,54** | **Evet** | **0,25** · 0,24–0,26 |
+| %13 | LogReg (etiketli) | Evet | 637 | 118 | 6,49 · 6,46 | Evet | 1 |
+| %5 | Rastgele | Hayır | 30 | 662 | 0,86 · 0,55 | — | 0,12 |
+| %5 | Isolation Forest | Hayır | 36 | 656 | 1,05 · 0,90 | Hayır | 0,15 |
+| %5 | LOF | Hayır | 36 | 656 | 1,05 · 0,87 | Hayır | 0,15 |
+| %5 | Tipiklik | Hayır | 41 | 651 | 1,20 · 1,04 | Evet (sınırda) | 0,17 · 0,16–0,19 |
+| %5 | LogReg (etiketli) | Evet | 240 | 452 | 6,94 · 6,68 | Evet | 1 |
+
+Ulaşılabilecek en yüksek lift %13 bütçede 1 / 0,13 ≈ 7,7 (iki oranda da). Etiketli model buna yakın (6,5 ve 6,9); tipiklik bu mesafenin küçük bir kısmını kapatıyor.
 
 **Karar 3'e göre:**
-- **En az ölçüt (lift > 1, bütün seed'ler):** yalnız tipiklik geçti, iki oranda da.
-- **Hedef (etiketli modelin yarısı):** tutmadı. Etiketli model seed 42 · %13'te 635 sahte yakalıyor (B bölümü); tipiklik bunun yaklaşık dörtte biri. Bütün bölmelerde karşılaştırma B bölümünün sonuç dosyalarıyla tamamlanacak.
+- **En az ölçüt (lift > 1, bütün seed'ler):** yalnız tipiklik geçti, iki oranda da. %5 oranda en düşük seed 1,04 ile sınırda.
+- **Hedef (etiketli modelin en az yarısı):** **hiçbir yöntem karşılamadı, hiçbir seed'de.** Tipiklik %13 oranda etiketlinin yakaladığının dörtte birini (0,24–0,26), %5 oranda altıda birini (0,16–0,19) yakalıyor. IF ve LOF rastgele seçimle aynı düzeyde (0,14–0,15).
+- **d3'ün sorusuna cevap ("Etiketsiz yöntem etiketliye ne kadar yaklaşabiliyor?"):** Bu veride yaklaşamıyor. Etiketsiz en iyi yöntem rastgeleden 1,6 kat iyi, etiketli model 6,5 kat. Ayırt edici sinyal biçimde değil kelime seçiminde (`kararlar_melike.md`, Karar 8) ve GPT-2 yorumları aykırı değil, sıradan görünüyor (aşağıda, bulgu 1).
 
 **Bulgular:**
 1. **Sahte yorum aykırı değil, sıradan.** IF ve LOF rastgele düzeyinde. En şüpheli buldukları yorumlar bağıran, ünlem dolu ya da İngilizce olmayan gerçek yorumlar. Karar 9.1'deki öngörü (GLTR) doğrulandı.
@@ -457,7 +465,7 @@ Tasarım (Karar 9.1–9.4) sonuçlardan önce commit edildi (279c88b); aşağıd
 
 **Tanı ve sonradan yapılan keşif:**
 - Tipiklik uzunluğu da ölçüyor: skor ile kelime sayısı arasında Spearman 0,41. Alarmların üçte ikisi en uzun çeyrekte ve orada isabet %7 (çeyreğin sahte payı %11,5); kısa ve orta çeyreklerde %45–55. Neden: uzun yorumun vektörü uzayın ortasına düşer, herkese yakın görünür.
-- **Sonradan, keşif amaçlı varyant:** skor aynı uzunluk çeyreğindeki eğitim yorumlarına göre standartlaştırıldı (sınırlar ve ortalamalar yalnız eğitimden, etiket yok). Lift %13 oranda 1,63 → 2,04, %5 oranda 1,20 → 1,74. **Bu varyant sonuçlar görüldükten sonra kurulduğu için ana sonuç değildir;** yalnız tanıyı doğrular. Hedefe yine ulaşmıyor.
+- **Sonradan, keşif amaçlı varyant:** skor aynı uzunluk çeyreğindeki eğitim yorumlarına göre standartlaştırıldı (sınırlar ve ortalamalar yalnız eğitimden, etiket yok). Lift %13 oranda 1,63 → 2,04, %5 oranda 1,20 → 1,74; etiketliye oran 0,25 → 0,31 ve 0,17 → 0,25. **Bu varyant sonuçlar görüldükten sonra kurulduğu için ana sonuç değildir;** yalnız tanıyı doğrular. Hedefe (0,5) yine ulaşmıyor.
 
 **Neye güvenmiyoruz?**
 - "Sıradanlık" GPT-2'ye özgü olabilir; daha yeni dil modellerinde kalıp tekrarı azalabilir.
@@ -465,7 +473,7 @@ Tasarım (Karar 9.1–9.4) sonuçlardan önce commit edildi (279c88b); aşağıd
 - %5 oranda sonuç sınırda (en düşük seed 1,04) ve k'ya duyarlı.
 
 **Jüri sorarsa:**
-- *"Etiketsiz yöntemler başarısız mı?"* "Klasik anomali yöntemleri evet, çünkü sahte yorum aykırı değil. Tipiklik bütün seed'lerde rastgeleyi geçiyor ama etiketli modelin dörtte birinde kalıyor. d3'ün sorusuna cevabımız: bu veride etiketin yerini tutmuyor."
+- *"Etiketsiz yöntemler başarısız mı?"* "Klasik anomali yöntemleri evet, çünkü sahte yorum aykırı değil. Tipiklik bütün seed'lerde rastgeleyi geçiyor ama etiketli modelin dörtte birinde kalıyor (10 bölmenin hepsinde 0,16–0,26). d3'ün sorusuna cevabımız: bu veride etiketin yerini tutmuyor."
 - *"Uzunluk düzeltmesi daha iyi; neden ana sonuç değil?"* "Çünkü sorunu sonuçlara bakarak bulduk. Sonuca göre yöntem değiştirmek, testte ayar yapmanın gizli hâli olur. Bu yüzden ayrı tabloda, 'sonradan' etiketiyle veriyoruz."
 
 ---
