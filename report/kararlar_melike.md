@@ -1,5 +1,3 @@
-
-
 ## Karar 1 — Değerlendirme protokolü
 
 **Ne karar verdik?**
@@ -56,7 +54,7 @@ Hocanın H9 kurallarını (tabakalı k-kat, ortalama ± sapma, taban model, deng
 - İki model de çıtanın (0.13) yaklaşık **7 katı**.
 - LogReg, NB'den **0.021** önde. Fark sapmaların yaklaşık 3 katı: tutarlı ama küçük.
 - C = 10'dan 30'a geçmek PR-AUC'yi 0.917'den 0.919'a çıkardı. Bu artış sapmanın (0.007) altında, yani **pratikte aynı performans**. Eğitim–doğrulama farkı da değişmedi (0.082 → 0.081): daha büyük C aşırı uyumu artırmadı.
-- 0.5 eşiğinde NB çok temkinli (kesinlik 0.964, duyarlılık 0.625), LogReg dengeli (0.866 / 0.827). Bu fark sıralama başarısından değil eşikten kaynaklanıyor (bkz. Karar 12).
+- 0.5 eşiğinde NB çok temkinli (kesinlik 0.964, duyarlılık 0.625), LogReg dengeli (0.866 / 0.827). Bu fark sıralama başarısından değil eşikten kaynaklanıyor (bkz. Karar 6).
 
 **Neyi seçmedik?**
 - **Karar ağacını ana model yapmak:** On binlerce TF-IDF sütununda ağaç ya çok derinleşip ezberler ya da budanınca zayıf kalır. Ağaç, d sorusu 3'te **yüzeysel ölçülerle** (uzunluk, noktalama vb.) kurulacak; orada hem iyi çalışır hem okunabilir kurallar verir.
@@ -167,7 +165,7 @@ Pipeline her katta TF-IDF'i **yalnız o katın eğitim kısmına** fit eder, do�
 **Neden?**
 - **Eşik bir iş kararıdır (H9).** Platform her alarmı bir insana inceletir; inceleme kapasitesi sınırlıdır. Bütçe bu kapasiteyi temsil eder. Alarm silme değil, incelemeye göndermedir.
 - **Adil karşılaştırma:** Bütçeyle iki model aynı sayıda alarm verir.
-- **Proje bütünlüğü:** Etiketsiz yöntemler de %13 bütçeyle ölçülüyor (Karar 2–3).
+- **Proje bütünlüğü:** Etiketsiz yöntemler de %13 bütçeyle ölçülüyor (`kararlar.md`, Karar 2–3).
  
 **Nasıl karar verdik?**
 1. Eğitimdeki her yorum, onu görmemiş modelden skor aldı (5 kat, `cross_val_predict`). Eşiği eğitimde aramak meşrudur; yasak olan teste bakmaktır (H9).
@@ -190,13 +188,13 @@ Pipeline her katta TF-IDF'i **yalnız o katın eğitim kısmına** fit eder, do�
 - **Yanlış alarmın bedeli:** LogReg bütçede 365 gerçek yorumu (gerçeklerin %2,4'ü) incelemeye gönderiyor.
  
 **Yol: PR-AUC'den eşiğe**
-1. **Model seçimi eşikten bağımsız yapıldı (Karar 9–10).** PR-AUC bütün eşiklerin özeti: "model sahteleri ne kadar iyi sıralıyor?" LogReg 0,919, NB 0,898.
+1. **Model seçimi eşikten bağımsız yapıldı (Karar 2).** PR-AUC bütün eşiklerin özeti: "model sahteleri ne kadar iyi sıralıyor?" LogReg 0,919, NB 0,898.
 2. **5.1 tablosundaki kesinlik, duyarlılık ve F1 sklearn'ün varsayılan 0,5 eşiğine bağlıydı.** NB'nin 0,625 duyarlılığı bu yüzden; sıralaması değil eşiği sorunluydu.
 3. **Eşik ayrı bir karar olarak, eğitimin katlar dışı skorlarında verildi:** tarama → en iyi olasılık eşiği → bütçeyle karşılaştırma → seçim kuralı.
 4. **Bütçe, PR eğrisi üzerindeki bir nokta.** PR-AUC sıralamayı bütün eşiklerde özetler; bütçe bu eğrinin "%13 alarm" noktasıdır. Eşit bütçede LogReg 1.901, NB 1.857 sahte yakalıyor: PR-AUC'deki sıralama bu noktada da korunuyor.
  
 **Eksik kaldığımız yerler:**
-- **Seçim kuralı taramayı gördükten sonra yazıldı.** Bütçenin iş gerekçesi (kapasite, Karar 2–3) önceden vardı; "F1 farkı ÇD sapmasını aşarsa" kuralı ise ilk tarama sonuçları görüldükten sonra yazıya döküldü. Kural sonucu değiştirmiyor (fark 0,009), ama önceden kaydedilmiş bir kural değil.
+- **Seçim kuralı taramayı gördükten sonra yazıldı.** Bütçenin iş gerekçesi (kapasite, `kararlar.md` Karar 2–3) önceden vardı; "F1 farkı ÇD sapmasını aşarsa" kuralı ise ilk tarama sonuçları görüldükten sonra yazıya döküldü. Kural sonucu değiştirmiyor (fark 0,009), ama önceden kaydedilmiş bir kural değil.
 - **F1 en iyi eşik aynı skorlarda hem bulundu hem ölçüldü.** Bu, rakibi biraz iyimser gösterir; gerçek kazanç 0,009'dan da küçük olabilir. Temiz yol: eşiği her katın eğitim kısmında bulup doğrulama kısmında ölçmek (iç içe ÇD).
 - **Karşılaştırmadaki ±0,015, 0,5 eşiğindeki F1'in ÇD sapması.** İki kuralı kat kat ölçüp eşleştirilmiş farkın sapmasına bakmak daha doğru olurdu; burada yaklaşık bir ölçü olarak kullanıldı.
 - **%13 kapasite bir varsayım.** Gerçek bir platformun inceleme kapasitesi ya da hata maliyetleri elimizde yok. Bütçenin sahte oranına eşit olması da bizim seyreltme seçimimizden geliyor (Karar 1); gerçek dünyada sahte oranı bilinmez ve değişir. 7. görevde %5 oranıyla bu varsayımı sınayacağız.
@@ -270,7 +268,7 @@ Katalogdaki iki soruyu (d, 🔎) ölçtük: "Metin dışı sütunlar tek başın
 - **Puan ve kategori hiçbir şey taşımıyor:** PR-AUC rastgeleyle aynı. EDA'daki beklentiyi doğruluyor ve seyreltmenin (Karar 6) yapay bir "puan → sahte" sinyali yaratmadığını gösteriyor.
 - **Biçimde sinyal var ama zayıf:** Yüzeysel ağaç rastgelenin ~3 katı; testte sahtelerin %45'ini yakalıyor (LogReg %84). Sahteler daha kısa (ortanca 177 / 223 karakter) ve daha kısa kelimelerle yazılmış (3,95 / 4,31 harf).
 - **Kaynak izi (H3):** Biçim tek başına 0,42'de kalıyor; LogReg'in 0,919'u biçim izinden değil, kelime seçiminden geliyor. 4. görevin bulgusuyla (bağlaçlar, kalıplar) tutarlı.
-- **Algoritma metinde belirleyici:** Aynı kelimelerle ağaç 0,49, LogReg 0,919. Ağaçla kelimeler biçimi ancak biraz geçiyor (testte 340'a 336). Ağaç birkaç güçlü bölmeyle karar verir; metindeki sinyal ise birçok küçük kelime katkısının toplamı (4. görev). Karar 10'daki "ağacı metinde ana model yapmadık" gerekçesinin sayısal kanıtı.
+- **Algoritma metinde belirleyici:** Aynı kelimelerle ağaç 0,49, LogReg 0,919. Ağaçla kelimeler biçimi ancak biraz geçiyor (testte 340'a 336). Ağaç birkaç güçlü bölmeyle karar verir; metindeki sinyal ise birçok küçük kelime katkısının toplamı (4. görev). Karar 2'deki "ağacı metinde ana model yapmadık" gerekçesinin sayısal kanıtı.
 - **Ağaç TF-IDF'te ezberliyor:** eğitim–doğrulama farkı 0,235 (LogReg 0,081).
  
 **Ağaçtan kural (okunur ağaç, derinlik 3):**
@@ -318,15 +316,15 @@ Katalogdaki iki soruyu (d, 🔎) ölçtük: "Metin dışı sütunlar tek başın
 3. `E.alarm_table` her bütçede yakalanan, yanlış alarm ve rastgele beklentisini; `E.test_evaluate(budget=%13)` karışıklık matrisi sayılarını ve PR-AUC'yi verdi.
 4. **Kontrol:** Seed 42 / %13, 04'teki testle aynı bölme. Sonuç birebir tuttu (PR-AUC 0,925, 755 sahteden 635'i); döngü 04'teki modelin aynısını kuruyor.
 
-**Sonuçlar (%13 bütçe, 5 seed ortalaması ± sapma):**
+**Sonuçlar (%13 bütçe, 5 seed ortalaması ± sapma).** "Rastgeleye göre kat": %13 bütçede yakalanan sahte ÷ rastgele seçimin beklentisi (06'daki `kat_ort` ile aynı ölçü).
 
-| Oran | Testte sahte | PR-AUC | Rastgeleye göre | Yakalanan | Yanlış alarm | Kesinlik | Duyarlılık |
+| Oran | Testte sahte | PR-AUC | Yakalanan sahte, rastgeleye göre kat | Yakalanan | Yanlış alarm | Kesinlik | Duyarlılık |
 |---|---|---|---|---|---|---|---|
-| %13 | 755 | 0,923 ± 0,006 | ~7 kat | 637 ± 4 | 118 ± 4 | 0,844 ± 0,006 | 0,844 ± 0,006 |
-| %5 | 266 | 0,819 ± 0,018 | ~16 kat | 240 ± 5 | 452 ± 5 | 0,347 ± 0,007 | 0,902 ± 0,019 |
+| %13 | 755 | 0,923 ± 0,006 | 6,5 kat | 637 ± 4 | 118 ± 4 | 0,844 ± 0,006 | 0,844 ± 0,006 |
+| %5 | 266 | 0,819 ± 0,018 | 6,9 kat | 240 ± 5 | 452 ± 5 | 0,347 ± 0,007 | 0,902 ± 0,019 |
 
 - **%13'te sonuç şans değil:** sapma 0,006, ÇD'dekiyle (0,007) aynı büyüklükte; 04'teki tek bölmelik test (0,925) ortalamanın ortasında. Karar 7'teki "test tek bölme" zayıflığı kapandı.
-- **%5'te PR-AUC düşük görünüyor ama model zayıflamadı:** PR-AUC'nin tabanı verideki sahte oranına eşit (0,13 ve 0,05); iki oranın PR-AUC'si doğrudan karşılaştırılamaz. Sapma 3 kat büyük: az sahte, oynak sonuç.
+- **%5'te PR-AUC düşük görünüyor ama model zayıflamadı:** PR-AUC'nin tabanı verideki sahte oranına eşit (0,13 ve 0,05); iki oranın PR-AUC'si doğrudan karşılaştırılamaz (tabana oranla 0,923 / 0,13 ≈ 7 kat, 0,819 / 0,05 ≈ 16 kat). Sapma 3 kat büyük: az sahte, oynak sonuç.
 - **%5'te kesinliği düşüren model değil, bütçe:** %13 bütçe ≈ 692 alarm veriyor, veride 266 sahte var. Ulaşılabilecek en yüksek kesinlik ≈ 0,38; model bunun ≈ %90'ına ulaşıyor. Masum yorumların %13 oranında %2,3'ü, %5 oranında %8,9'u işaretleniyor.
 
 **Bütçe tablosu (duyarlılık analizi):**
