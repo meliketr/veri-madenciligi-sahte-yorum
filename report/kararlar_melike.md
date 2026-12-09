@@ -249,8 +249,54 @@ Model (LogReg C = 30, NB alpha = 0,1), ana eşik (%13 bütçe) ve ana model (Log
 **Jüri sorarsa:**
 - *"Teste kaç kez baktınız?"* → "Bir kez. Model, ayar, eşik ve ana model test açılmadan sabitlendi."
 - *"Model gerçekte ne yapar?"* → "Platform en şüpheli %13'ü incelerse, sahtelerin %84'ünü yakalar; incelenen her 100 yorumun 84'ü gerçekten sahte olur. Gerçek yorumların %2,4'ü yanlışlıkla incelemeye düşer."
- 
+--- 
 
+## Karar 8 — Bilgi kaynakları: sinyal nereden geliyor?
+ 
+**Ne yaptık?**
+Katalogdaki iki soruyu (d, 🔎) ölçtük: "Metin dışı sütunlar tek başına ne kadar götürüyor?" ve "İçeriğe bakmadan ayırt edilebiliyor mu, içerikle fark ne kadar?". Aynı algoritmayı (budanmış karar ağacı, `class_weight="balanced"`) üç girdiyle kurduk: puan + kategori, 8 yüzeysel ölçü, TF-IDF. Ayarlar (derinlik, en küçük yaprak) yalnız eğitimde, aynı 5 katta, PR-AUC'ye göre seçildi; test bu modeller için bir kez açıldı.
+ 
+**Neden aynı algoritma?** Girdi ile algoritma birlikte değişirse farkın hangisinden geldiği bilinemez. Algoritma sabitken fark yalnız bilgi kaynağından gelir.
+ 
+| Model | ÇD PR-AUC | Test PR-AUC | Testte yakalanan / 755 (%13 bütçe) |
+|---|---|---|---|
+| Taban (rastgele) | 0,131 | 0,134 | 115 |
+| Ağaç: puan + kategori | 0,127 ± 0,002 | 0,126 | 87 |
+| Ağaç: yüzeysel | 0,418 ± 0,021 | 0,449 | 336 |
+| Ağaç: TF-IDF | 0,491 ± 0,013 | 0,464 | 340 |
+| LogReg: TF-IDF | 0,919 ± 0,007 | 0,925 | 635 |
+ 
+**Bulgular:**
+- **Puan ve kategori hiçbir şey taşımıyor:** PR-AUC rastgeleyle aynı. EDA'daki beklentiyi doğruluyor ve seyreltmenin (Karar 6) yapay bir "puan → sahte" sinyali yaratmadığını gösteriyor.
+- **Biçimde sinyal var ama zayıf:** Yüzeysel ağaç rastgelenin ~3 katı; testte sahtelerin %45'ini yakalıyor (LogReg %84). Sahteler daha kısa (ortanca 177 / 223 karakter) ve daha kısa kelimelerle yazılmış (3,95 / 4,31 harf).
+- **Kaynak izi (H3):** Biçim tek başına 0,42'de kalıyor; LogReg'in 0,919'u biçim izinden değil, kelime seçiminden geliyor. 4. görevin bulgusuyla (bağlaçlar, kalıplar) tutarlı.
+- **Algoritma metinde belirleyici:** Aynı kelimelerle ağaç 0,49, LogReg 0,919. Ağaçla kelimeler biçimi ancak biraz geçiyor (testte 340'a 336). Ağaç birkaç güçlü bölmeyle karar verir; metindeki sinyal ise birçok küçük kelime katkısının toplamı (4. görev). Karar 10'daki "ağacı metinde ana model yapmadık" gerekçesinin sayısal kanıtı.
+- **Ağaç TF-IDF'te ezberliyor:** eğitim–doğrulama farkı 0,235 (LogReg 0,081).
+ 
+**Ağaçtan kural (okunur ağaç, derinlik 3):**
+- EĞER ortalama kelime uzunluğu > 4,07 harf VE yorum 316 karakterden uzunsa → **gerçek** · 3.537 yorum · sahte oranı %1,9 (yani %98 gerçek).
+- EĞER ortalama kelime uzunluğu ≤ 4,07 harf VE yorum 63 karakterden uzunsa → **sahte yönü** · 5.085 yorum · sahte oranı ≈ %28 (taban %13'ün ~2 katı).
+- **Model şunu diyor, çünkü:** Uzun kelimelerle yazılmış uzun yorumlar neredeyse hep insan yazımı; GPT-2 kısa kelimelerle orta uzunlukta metin üretmiş. Mekanizmayı kesin bilmiyoruz; olası açıklama, dil modelinin sık (ve genelde kısa) kelimeleri tercih etmesi ve üretim uzunluğunun sınırlanmış olması.
+- **Okunurluğun bedeli:** derinlik 3'te PR-AUC 0,418'den 0,279'a düşüyor.
+ 
+**Ayar kontrolü:** Yüzeysel ağaçta seçilen derinlik (12) ve TF-IDF ağacında (40) aralığın üst kenarında. Aralık genişletilmedi: son adımdaki kazanç ÇD sapmasının altında (yüzeysel 8 → 12: +0,007, sapma 0,021; TF-IDF 20 → 40: +0,002, sapma 0,013), eğri düzleşmiş; eğitim–doğrulama farkı ise büyüyor. Puan + kategori ağacında bütün ayarlar taban düzeyinde, seçim anlamsız.
+ 
+**Korelasyon (H7):** Karakter sayısı, kelime sayısı ve cümle sayısı aynı şeyi (uzunluk) ölçüyor (r = 1,00 ve 0,88). Ağaç bunlardan birini seçince ötekiler önemsiz görünür; önem tablosu "model uzunluğa dayanıyor" diye okunmalı, tek tek sütunlara değil.
+ 
+**Neyi seçmedik?**
+- **Girdileri farklı algoritmalarla kurmak:** Fark girdiden mi algoritmadan mı, ayrılamazdı.
+- **Üç kaynağı birlikte (TF-IDF + yüzeysel + puan/kategori):** Katalogdaki sorular kaynakları ayrı ayrı soruyor; birleşik model d2 varyantının konusu.
+- **En iyi yüzeysel ağaçtan kural çıkarmak:** derinlik 12'de yüzlerce yaprak var, okunamaz.
+ 
+**Neye güvenmiyoruz?**
+- Yüzeysel ölçüler 8 taneyle sınırlı; daha zengin bir biçim seti daha yüksek çıkabilirdi.
+- Uzunluk farkı GPT-2'nin üretim ayarlarının izi olabilir; gerçek dünyadaki sahte yorumlara genellenemez.
+ 
+**Jüri sorarsa:**
+- *"Puan ve kategori işe yarıyor mu?"* → "Hayır, PR-AUC rastgeleyle aynı (0,127)."
+- *"Model sadece uzunluğa mı bakıyor?"* → "Hayır. Biçim tek başına 0,42'de kalıyor; aynı ağaç kelimelerle de 0,49. Kelimelerin asıl gücü, çok sayıda küçük sinyali toplayabilen LogReg'de ortaya çıkıyor: 0,919."
+ 
+---
 ---
 ## Neye güvenmiyoruz
 
