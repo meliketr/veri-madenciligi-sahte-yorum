@@ -333,7 +333,7 @@ Katalogdaki iki soruyu (d, 🔎) ölçtük: "Metin dışı sütunlar tek başın
 - Model en emin olduğu yorumlarda neredeyse hiç yanılmıyor: %13 oranında %1–%2 bütçede bütün alarmlar sahte, %5 bütçede ≈ %99'u.
 - **Güvenli bütçe sahte oranına bağlı:** %5 bütçe, sahte oranı %13 iken ≈ %99 kesinlik, %5 iken ≈ %75 veriyor. Platform gerçek oranı bilmediği için "güvenli" bir bütçeyi önceden seçemez. Bu, Karar 6'teki eşiğin yönü tartışmasının sayısal kanıtı: otomatik silme gibi bir kullanımda sabit bütçe değil, kesinliği koruyan bir olasılık eşiği seçilmeli.
 
-**06 ile birleşme:** 06 bu 10 dosyayı okuyup ana tabloya (8.3.a) etiketli satırı ekliyor ve `kararlar.md` Karar 3'ün "etiketlinin yarısı" ölçütünü (8.3.b) hesaplıyor. Sonuçların yorumu: `kararlar.md`, Karar 9 (sonuçlar).
+**06 ile birleşme ve d3'ün cevabı:** 06 bu 10 dosyayı okuyup ana tabloya (8.3.a) etiketli satırı ekledi; LogReg satırı bizim özetimizle birebir aynı. %13 bütçede etiketsiz yöntemlerin etiketliye oranı (5 seed): tipiklik ≈ 0,25 (%13 oranda) ve ≈ 0,17 (%5); IF ve LOF ≈ 0,14–0,15, rastgele seçimle aynı düzeyde. `kararlar.md` Karar 3'ün "en az yarısı" hedefini hiçbir yöntem karşılamıyor; "bütün seed'lerde rastgeleyi geçmek" ölçütünü yalnız tipiklik karşılıyor. Bu veride etiketsiz yöntemler etiketli modele yaklaşamıyor: ayırt edici sinyal biçimde değil kelime seçiminde (Karar 8) ve GPT-2 yorumları aykırı değil, sıradan görünüyor. Ayrıntılı yorum: `kararlar.md`, Karar 9 (sonuçlar).
 
 **Neyi seçmedik?**
 - **C'yi her bölmede yeniden aramak:** 10 bölme × 7 C × 5 kat = 350 eğitim. 04'te C = 10 ile 30 arasındaki ÇD farkı sapmanın altındaydı (0,917 / 0,919); model C'ye pek duyarlı değil.
