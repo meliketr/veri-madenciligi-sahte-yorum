@@ -353,6 +353,217 @@ Sonuç: 40.432 → 40.375 satır.
 
 ---
 
+## Karar 9 · 8. adım: etiketsiz tespitin tasarımı (sonuçlardan önce)
+
+Bu bölüm **test sonuçları görülmeden önce** yazıldı ve ayrı bir commit olarak kaydedildi (2026-12-08). Sonuçlar ayrı bir bölümde (Karar 9 · Sonuçlar) verilir; bu bölümdeki seçimler sonuca göre değiştirilmez. Defter: `06`. H11 (anomali) notu henüz elimizde olmadığı için yöntemleri sklearn belgeleri ve kaynak makalelere dayanarak kurduk; not gelince karşılaştırılacak.
+
+### 9.1 Sahte yorum "aykırı" mı? Üç yöntem, iki ayrı varsayım
+
+**Ne karar verdik?**
+Üç etiketsiz yöntem çalıştırılır. İkisi "seyrek olan şüphelidir" der, biri tam tersini:
+
+| Yöntem | Varsayım | Skor (yüksek = şüpheli) |
+|---|---|---|
+| **Isolation Forest (IF)** | Sahte yorum kalabalıktan uzakta durur; az bölmeyle yalnız kalır. | `-score_samples` |
+| **LOF** | Sahte yorum, komşularına göre daha seyrek bir bölgededir. | `-score_samples` |
+| **Tipiklik (k-komşu yakınlığı)** | Makine metni sıradan ve kalıplıdır; kalabalığın ortasında durur. | Eğitimdeki en yakın 20 komşuya ortalama uzaklığın **eksisi** (yakın = şüpheli) |
+
+**Neden?**
+- d3 "en az iki etiketsiz yöntem" istiyor. Klasik anomali yöntemleri IF ve LOF.
+- Ama sahte oranı %13; azınlık, nadir değil. Bu oranda sahteler kendi kalabalık bölgelerini oluşturabilir.
+- GLTR çalışması (Gehrmann vd. 2019) dil modeli metninin çoğunlukla "en olası" kelimelerden oluştuğunu, yani insan metninden daha sıradan olduğunu gösteriyor. Bu, sahtelerin kalabalığın ortasında durması beklentisini veriyor. Tipiklik yöntemi bu beklentiyi sınar.
+- Böylece "sahte yorum aykırı mıdır, sıradan mıdır?" sorusu tek bir yönteme bağlı kalmadan cevaplanır.
+
+**Nasıl karar verdik?**
+Tipiklik yönteminin yönü (yakın = şüpheli) **literatüre dayanarak, sonuçlardan önce** yazıldı. Dürüstlük notu: 2. adımda (EDA) etiketi görerek "sahteler daha kısa" bulgusunu ve 7. adımda "kısa genel övgü kümesinde sahte payı %20" bulgusunu görmüştük. Yön seçiminin gerekçesi bu bulgular değil GLTR; ama bu bulguları bildiğimizi saklamıyoruz.
+
+**Neyi seçmedik?**
+- **IF ya da LOF skorunu sonuca bakıp ters çevirmek:** Yönü etiketle seçmek olur; yöntem artık etiketsiz sayılmaz. IF veya LOF rastgelenin altında kalırsa bunu bulgu olarak raporlarız.
+- **Bir dil modeliyle şaşkınlık (perplexity) hesaplamak:** GLTR'nin asıl yöntemi bu, ama GPT-2'yi çalıştırmak ücretsiz Colab'da yavaş; ayrıca ders kapsamının dışında.
+- **One-Class SVM:** 17 bin satırda yavaş ve ayarı (nu, gamma) etiketsiz seçmek zor.
+
+### 9.2 Temsil: metin ve yüzeysel ölçüler eşit ağırlıkta
+
+**Ne karar verdik?**
+- **Ana temsil:** metin bloğu (TF-IDF → SVD 100 → L2 normalize, 7. adımla aynı) + yüzeysel blok (8 ölçü, standartlaştırılmış, sonra **√8'e bölünmüş**).
+- **Ek tablo:** her yöntem bir de yalnız metin ve yalnız yüzeysel temsille çalıştırılır.
+
+**Neden?**
+- Repodaki ilk `combined_matrix` iki bloğu doğrudan yan yana koyuyordu. Seed 42 eğitim kümesinde ölçtük (etiketsiz): metin bloğunun toplam varyansı 0,81, yüzeysel bloğunki 8,0. İki yorum arasındaki uzaklığın **%91'i** yüzeysel bloktan geliyordu. "İçerik + üslup" diye kurulan temsil fiilen "uzunluk + noktalama" temsiliydi (H10: ölçek tuzağı).
+- **Neden √8?** Bir sayıyı c'ye bölünce varyansı c²'ye bölünür. Standartlaştırılmış 8 sütunun toplam varyansı 8; bunu 1'e indirmek için 8 / c² = 1 → c = √8. 1 hedefi, metin bloğunun tavanıdır: her satır L2 normalize edildiği için metin bloğunun toplam varyansı 1'i geçemez. √8 sütun sayısından gelir; veriden ya da etiketten öğrenilmez.
+- **Ek tablonun gerekçesi:** "Eşit ağırlık" da bir seçim. Üç temsili yan yana göstermek, d'nin "yüzeysel ölçüler mi, içerik mi?" sorusunu etiketsiz yöntemler için de cevaplar.
+
+**Nasıl karar verdik?**
+Ana temsil sonuçlardan önce seçildi. Ek tabloda başka bir temsil daha iyi çıksa bile ana temsil değişmez; bunu raporda açıkça yazarız.
+
+**Neyi seçmedik?**
+- **Tam %50–%50 için √(8 / 0,81) ≈ 3,14:** 0,81 veriden ölçülen ve her seed'de biraz değişen bir sayı. √8 sabit bir kural. √8 ile pay yaklaşık %55 yüzeysel · %45 metin oluyor; "yaklaşık eşit" diye yazıyoruz.
+- **Yalnız metinle çalışmak (7. adım gibi):** Uzunluk ve noktalama, EDA'da en belirgin farklardı; bunları baştan dışarıda bırakmak bilgiyi atmak olur.
+
+### 9.3 Ayarlar etiketsiz ve önceden sabit
+
+| Ayar | Değer | Gerekçe |
+|---|---|---|
+| SVD boyutu | 100 | 7. adımla aynı temsil |
+| IF | `n_estimators=300`, öteki ayarlar varsayılan | Varsayılan 100 ağaç; 300 skoru daha kararlı yapar, sonucu yönlendirmez |
+| LOF | `n_neighbors=20`, `novelty=True` | sklearn varsayılanı; Breunig vd. (2000) 10–50 aralığını öneriyor. Repodaki 35'in gerekçesi yoktu. |
+| Tipiklik | k = 20 komşu, öklid uzaklığı | LOF ile aynı komşuluk, karşılaştırma adil olsun |
+| `contamination` | kullanılmaz | Eşik bütçeyle belirlenir (Karar 2) |
+| Rastgelelik | `random_state = 42` (C.SEED) | Oynaklık bölmeden ölçülür; yöntem rastgeleliği sabit |
+
+- Etiketle ayar seçmek yöntemi etiketli yapar. Bu yüzden ayar araması yok.
+- Sonuçlardan sonra **duyarlılık tablosu** gösterilir: LOF ve tipiklikte k = 10, 20, 50. Bu tablodan ayar seçilmez; yalnız "sonuç ayara ne kadar bağlı?" sorusunu cevaplar.
+
+### 9.4 Fit ve değerlendirme
+
+- Yöntemler **eğitim kümesinde etiketsiz** fit edilir (etiket hiç verilmez), test kümesi skorlanır. Bölmeler etiketli modelle aynıdır (d3: aynı bölme, tek tablo).
+- **5 seed × 2 oran (%13, %5) = 10 bölme.** Ana bütçe %13; %1, %2, %5, %10 bütçeleri de tabloda.
+- Başarı ölçütü Karar 3'teki gibi: %13 bütçede bütün seed'lerde lift > 1; hedef, etiketli modelin yakaladığının en az yarısı.
+- Etiketli model satırı defterde eğitilmez; B bölümünün kaydettiği sonuç dosyasından okunur (`results/tables/alarm_etiketli_<oran>_<seed>.csv`). Dosya yoksa satır tabloya girmez.
+- Sonunda her yöntemin en şüpheli bulduğu ve kaçırdığı yorumlardan örnekler elle okunur (hata mı, keşif mi?).
+
+**Jüri sorarsa:**
+- *"contamination'ı neden %13 yapmadınız?"* "Bu, gerçek oranı modele vermek olur. Eşiği alarm bütçesiyle seçtik (Karar 2)."
+- *"Tipiklik yönünü sonuca bakıp mı seçtiniz?"* "Hayır. Bu bölüm test sonuçlarından önce ayrı bir commit olarak kaydedildi; gerekçesi GLTR."
+- *"Yüzeysel ölçüleri neden √8'e böldünüz?"* "İki bloğun toplam varyansını 1'e eşitlemek için. Bölmeden önce uzaklığın %91'ini yüzeysel ölçüler belirliyordu."
+
+---
+
+## Karar 9 · Sonuçlar (8. adım)
+
+Tasarım (Karar 9.1–9.4) sonuçlardan önce commit edildi (279c88b); aşağıdaki ana sonuçlar o tasarımla, değiştirilmeden elde edildi. Defter `06`, tablolar `results/tables/06_*.csv`.
+
+**Ana tablo: %13 bütçe, ana temsil, 5 seed ortalaması**
+
+| Oran | Yöntem | Yakalanan sahte | Lift (ort. · en düşük seed) | Bütün seed'lerde lift > 1 |
+|---|---|---|---|---|
+| %13 | Rastgele | 102 | 1,04 · 0,94 | — |
+| %13 | Isolation Forest | 87 | 0,89 · 0,82 | Hayır |
+| %13 | LOF | 99 | 1,01 · 0,94 | Hayır |
+| %13 | **Tipiklik** | **160** | **1,63 · 1,54** | **Evet** |
+| %5 | Isolation Forest | 36 | 1,05 · 0,90 | Hayır |
+| %5 | LOF | 36 | 1,05 · 0,87 | Hayır |
+| %5 | Tipiklik | 41 | 1,20 · 1,04 | Evet (sınırda) |
+
+**Karar 3'e göre:**
+- **En az ölçüt (lift > 1, bütün seed'ler):** yalnız tipiklik geçti, iki oranda da.
+- **Hedef (etiketli modelin yarısı):** tutmadı. Etiketli model seed 42 · %13'te 635 sahte yakalıyor (B bölümü); tipiklik bunun yaklaşık dörtte biri. Bütün bölmelerde karşılaştırma B bölümünün sonuç dosyalarıyla tamamlanacak.
+
+**Bulgular:**
+1. **Sahte yorum aykırı değil, sıradan.** IF ve LOF rastgele düzeyinde. En şüpheli buldukları yorumlar bağıran, ünlem dolu ya da İngilizce olmayan gerçek yorumlar. Karar 9.1'deki öngörü (GLTR) doğrulandı.
+2. **Kalıp tekrarı:** tipikliğin en şüpheli %1'inde isabet %72 (lift 5,6). Bunlar GPT-2'nin farklı ürünlere yapıştırdığı yarım kalıplar ("The only problem is that it's kind of hard to put"). B bölümünün "only problem" kuralıyla aynı iz.
+3. **Temsil:** tipiklik yalnız metinle 1,64, ana temsille 1,63, yalnız yüzeysel ölçülerle 1,43. Sinyal içerikten geliyor.
+4. **Duyarlılık:** %13 oranda k = 10/20/50'nin hepsinde lift > 1 (1,88 / 1,67 / 1,28); %5 oranda k = 50'de 0,90. Sonuç ayara bağlı.
+
+**Tanı ve sonradan yapılan keşif:**
+- Tipiklik uzunluğu da ölçüyor: skor ile kelime sayısı arasında Spearman 0,41. Alarmların üçte ikisi en uzun çeyrekte ve orada isabet %7 (çeyreğin sahte payı %11,5); kısa ve orta çeyreklerde %45–55. Neden: uzun yorumun vektörü uzayın ortasına düşer, herkese yakın görünür.
+- **Sonradan, keşif amaçlı varyant:** skor aynı uzunluk çeyreğindeki eğitim yorumlarına göre standartlaştırıldı (sınırlar ve ortalamalar yalnız eğitimden, etiket yok). Lift %13 oranda 1,63 → 2,04, %5 oranda 1,20 → 1,74. **Bu varyant sonuçlar görüldükten sonra kurulduğu için ana sonuç değildir;** yalnız tanıyı doğrular. Hedefe yine ulaşmıyor.
+
+**Neye güvenmiyoruz?**
+- "Sıradanlık" GPT-2'ye özgü olabilir; daha yeni dil modellerinde kalıp tekrarı azalabilir.
+- Tipiklik yönünü literatüre dayanarak seçtik, ama EDA'da "sahteler kısa" bulgusunu daha önce görmüştük.
+- %5 oranda sonuç sınırda (en düşük seed 1,04) ve k'ya duyarlı.
+
+**Jüri sorarsa:**
+- *"Etiketsiz yöntemler başarısız mı?"* "Klasik anomali yöntemleri evet, çünkü sahte yorum aykırı değil. Tipiklik bütün seed'lerde rastgeleyi geçiyor ama etiketli modelin dörtte birinde kalıyor. d3'ün sorusuna cevabımız: bu veride etiketin yerini tutmuyor."
+- *"Uzunluk düzeltmesi daha iyi; neden ana sonuç değil?"* "Çünkü sorunu sonuçlara bakarak bulduk. Sonuca göre yöntem değiştirmek, testte ayar yapmanın gizli hâli olur. Bu yüzden ayrı tabloda, 'sonradan' etiketiyle veriyoruz."
+
+---
+
+## Karar 10 · 9. adım: etik, yanlış alarm kime düşüyor? (ölçümden önce)
+
+Bu bölüm **ölçümden önce** yazıldı ve ayrı commit olarak kaydedildi (2026-12-08). Sonuçlar "Karar 10 · Sonuçlar" bölümünde. Defter: `07`. H13 (etik) notu henüz elimizde yok; not gelince karşılaştırılacak.
+
+### 10.1 Genel cümle yerine ölçüm
+
+**Ne karar verdik?**
+"Model haksızlık yapabilir" demek yerine **yanlış alarmların hangi gerçek yorumlara düştüğünü** ölçüyoruz. Ölçü, her gruptaki **yanlış alarm oranı**: o gruptaki gerçek yorumların kaçta kaçı alarm listesine girdi.
+
+| Grup | Neden bu grup? | Nasıl tanımlanır? |
+|---|---|---|
+| **Uzunluk çeyreği** | Kısa yazan dürüst yorumcu cezalandırılıyor mu? (Karar 8 etik notu) | Kelime sayısı; çeyrek sınırları eğitimden |
+| **Puan (1–5★)** | Olumsuz yorum daha çok işaretlenirse eleştiri susturulmuş olur | `rating` |
+| **Kategori** | Bazı ürün türlerinin dürüst yorumcuları orantısız etkileniyor mu? | `category` |
+| **Dil sadeliği (dolaylı ölçü)** | Yapay zekâ metni dedektörleri anadili İngilizce olmayanların metnini orantısız biçimde "makine yazdı" diye işaretliyor (Liang vd. 2023). Mekanizma tipiklik yöntemimizle aynı: sıradan kelime seçimi. | Yorumdaki kelimelerin eğitimdeki **en sık 500 kelimeden** olma payı; çeyrek sınırları eğitimden |
+
+**Dil sadeliği ölçüsü neden bu?** Veride anadili bilgisi yok; bu yüzden ölçü **dolaylıdır** ve "anadili İngilizce olmayan yazar" demek değildir, "sade kelimelerle yazılmış yorum" demektir. Kelime çeşitliliği (farklı kelime / toplam kelime) de düşünüldü, ama eğitimde uzunlukla korelasyonu ρ = −0,87: uzunluğu ikinci kez ölçerdi. Sık kelime payının uzunlukla korelasyonu ρ = −0,21. İkisi de etiketsiz ölçüldü.
+
+### 10.2 Hangi yöntem, hangi kurulum?
+
+- **Tipiklik (ana yöntem, Karar 9):** etiketsiz yöntemler içinde sahaya çıkabilecek tek yöntem bu (lift > 1 bütün seed'lerde). IF ve LOF rastgele düzeyinde olduğu için sahaya çıkmaz; ölçülmez.
+- **%13 oran, %13 bütçe, 5 seed**, test kümesi. Sonuç seed ortalaması ve en düşük/en yüksek değerle verilir.
+- **Etiketli model (B bölümü):** aynı ölçüm fonksiyonu (`etik.yanlis_alarm_gruplara_gore`) `src/etik.py` içinde; B bölümü kendi modeline uygular (defter `07`'de not).
+
+### 10.3 "Orantısız" ne demek? (önceden konan kural)
+
+- Bir grubun yanlış alarm oranı **genel yanlış alarm oranının 1,25 katını aşıyorsa** ve bu **5 seed'in hepsinde** böyleyse, grup orantısız etkileniyor sayılır.
+- **1,25 nereden?** ABD'de işe alım ayrımcılığında kullanılan **beşte dört kuralı** (EEOC, 1978): bir grubun olumlu sonuç oranı en iyi grubun %80'inin altındaysa olumsuz etki vardır. Bizde sonuç olumsuz (alarm), oran tersine döner: 1 / 0,8 = 1,25. Hukuki bir eşik değil, alanda yaygın bir kaba kural.
+- Grupta testte **en az 100 gerçek yorum** yoksa sonuç "az örnek" diye işaretlenir, karar verilmez.
+
+### 10.4 Eşiğin yönü (katalogdaki soru)
+
+- **Senaryo A (bizim senaryomuz):** alarm, yorumu silmez; moderatör incelemesine gönderir. Kısıt bir sayıdır (günde kaç yorum incelenebilir), uygun eşik **bütçedir**. Bütçe, F1'e göre en iyi eşikten **daha çok alarm verilen yöndedir** (B bölümü, Karar 6: eşik 0,43 · 0,57; testte yanlış alarm 120 · 82). Gerekçe: incelemenin bedeli düşük; kaçan sahte ise alıcıyı yanıltmaya devam eder.
+- **Bedel sıfır değil:** incelenen masum yorum inceleme bitene kadar bekler (görünürlük gecikir); moderatörler işaretlenmiş yoruma "sahte" demeye eğilimlidir (otomasyon yanlılığı). İnsan incelemesi riski azaltır, sıfırlamaz.
+- **Senaryo B (otomatik silme):** kısıt bir güven düzeyidir ("silinenlerin en az %x'i gerçekten sahte olmalı"; x platformun iş kuralı, ör. %95). Eşik doğrulama kümesinde bu kesinliği sağlayacak şekilde seçilir. Ama olasılıklar kalibre değil ve kesinlik sahte oranına bağlı: oran düşünce aynı eşik daha çok masum yorum siler. Eşik sürekli izlenmeli.
+- **Etiketsiz yöntemler B'de kullanılamaz:** tipikliğin kesinliği %13 bütçede ≈ %21, en şüpheli %1'de bile ≈ %72. Etiketsiz tespit yalnız A'da, insan incelemesinden önce ön eleme olarak işe yarar.
+
+**Neyi seçmedik?**
+- **Yalnız genel etik cümleleri:** Yönerge "kimi mağdur edebilir?" diye soruyor; ölçmeden cevaplamak varsayım olur.
+- **Grupları sonuca bakarak seçmek:** dört grup bu bölümde, ölçümden önce sabitlendi.
+- **Adalet düzeltmesi (gruplara ayrı eşik):** Yanlış alarm oranını eşitler ama gruplara farklı kural uygulamak kendi başına tartışmalı; önce sorunun var olup olmadığını ölçüyoruz.
+
+**Jüri sorarsa:**
+- *"Anadili İngilizce olmayanları ölçtünüz mü?"* "Hayır, veride bu bilgi yok. Sade kelime kullanımını dolaylı ölçü olarak kullandık ve bunu açıkça yazıyoruz."
+- *"1,25 nereden?"* "Beşte dört kuralının tersi; hukuki değil, alanda yaygın bir kaba kural. Ölçümden önce koyduk."
+
+---
+
+## Karar 10 · Sonuçlar (9. adım)
+
+Tasarım (Karar 10.1–10.4) ölçümden önce commit edildi (70c7e6d). Tipiklik, %13 oran, %13 bütçe, 5 seed. Genel yanlış alarm oranı: gerçek yorumların ≈ %11,8'i. Defter `07`, tablo `results/tables/07_yanlis_alarm_gruplar_ozet.csv`.
+
+| Boyut | Orantısız grup (kat > 1,25, 5 seed'in hepsinde) | Kat (ort. · en düşük) | En az etkilenen |
+|---|---|---|---|
+| Uzunluk | **En uzun çeyrek** | **2,93 · 2,87** | Kısa ve orta çeyrekler (0,30–0,37) |
+| Kategori | **Books**, **Kindle_Store** | 2,13 · 1,82 ve 2,09 · 1,94 | Pet_Supplies (0,43), Clothing (0,46) |
+| Puan | **4★** | 1,33 · 1,29 | 1★ (0,78), 5★ (0,83) |
+| Dil sadeliği | 2. çeyrek (çeşitliye yakın) | 1,32 · 1,27 | **En sade** çeyrek (0,51) |
+
+**Bulgular:**
+1. **En çok zarar gören, en faydalı yorumlar.** Uzun ve ayrıntılı gerçek yorumların yanlış alarm oranı genelin yaklaşık 3 katı; alarm listesindeki gerçek yorumların çoğu buradan geliyor. Alıcıya en çok bilgi veren yorumcular en çok incelemeye düşüyor. Bu, Karar 9'daki tanının (tipiklik uzunluğu da ölçüyor) etik karşılığı.
+2. **Kitap yorumcuları iki kat etkileniyor.** Books ve Kindle_Store'da kat ≈ 2,1. Örnekler: "Good read. I really enjoyed the characters in the book." Kitap yorumlarının dili kalıplı; GPT-2'nin kitap kalıplarına (Karar 9: "characters were", "story is") benziyor.
+3. **Puan: orta puanlar biraz fazla.** 4★ orantısız (1,33); 2★ ve 3★ ortalamada 1,25'in üstünde ama her seed'de değil. 1★ ve 5★ daha az işaretleniyor. "Olumsuz yorumu susturma" riski bu yöntemde belirgin değil, ama orta puanlı dengeli eleştiriler daha çok incelemeye düşüyor.
+4. **Dil sadeliği öngörüsü tutmadı.** Liang vd. (2023) sade metnin daha çok işaretlenmesini öngörürdü; bizde en sade çeyrek en az etkileniyor (0,51). Olası neden: uzun yorumlar daha çeşitli kelime kullanıyor ve uzunluk etkisi sadelik etkisini bastırıyor (ölçünün uzunlukla korelasyonu −0,21). Bu yöntemde sade yazan yorumcu korunuyor görünüyor; ama ölçü dolaylı ve uzunluktan tam ayrılmış değil.
+
+**Kimi mağdur edebilir? (yönergenin sorusu)**
+- **Ayrıntılı yorum yazan dürüst kullanıcılar ve kitap yorumcuları:** yorumları incelemede bekler, moderatör yanılırsa gizlenir.
+- **Satıcılar:** ayrıntılı olumlu yorumları geciken satıcı haksız yere zarar görür (katalogdaki "masum satıcı").
+- **Alıcılar:** sahtelerin çoğu kaçıyor (tipiklik %21 kesinlik, %21 yakalama); sahte yorumlar yayında kalır.
+- **Yapay zekâ yardımıyla yazan dürüst kullanıcılar:** etiket "GPT-2 metni", "sahte yorum" değil. Gerçek hayatta sahtelerin çoğunu para karşılığı insanlar yazar; model onları kaçırır, dil modeliyle yazılmış dürüst yorumu işaretleyebilir.
+
+**Kötüye kullanım ve mahremiyet:**
+- Kural listesi ("even", "at least", "only problem") yayımlanırsa sahte üretenler bu kelimelerden kaçınmayı öğrenir. Raporda kurallar açıklama için verilir; sahada liste gizli tutulmalı.
+- Yorum metinleri isim ve aile bilgisi içerebiliyor (ör. "my son's ..."); rapor ve sunumda örnek yorumlar kısaltılarak verilir. Veri Amazon'un kamuya açık yorumları ve GPT-2 metinleri; KVKK açısından kamuya açık olması kişisel veri olmadığı anlamına gelmez.
+
+**Önlemler (sahaya çıkarsa):**
+- Model yalnız incelemeye gönderir, silmez (Senaryo A); otomatik gizleme yok.
+- Moderatöre skor değil gerekçe gösterilir; otomasyon yanlılığına karşı alarmların bir kısmı kör (işaretsiz) incelenir.
+- Yorumcuya itiraz yolu.
+- Bu tablo düzenli tekrarlanır; uzun yorumlar ve kitap kategorisi için ayrı izleme.
+- Uzunluk etkisini azaltan varyant (Karar 9 · Sonuçlar, sonradan keşif) bu orantısızlığı da azaltabilir; ana sonuç olmadığı için burada ölçülmedi.
+
+**Neye güvenmiyoruz?**
+- Ölçüm yalnız etiketsiz tipiklik için; sahaya çıkacak asıl model etiketli model. Onun için aynı ölçüm B bölümünde yapılacak (`07`, 9.4 notu).
+- Dil sadeliği dolaylı bir ölçü; anadili bilgisi değil.
+- 1,25 kuralı hukuki bir eşik değil, kaba bir kural.
+- Gruplar birbirinden bağımsız değil (kitap yorumları uzun); hangisinin asıl neden olduğunu bu tablo ayırmıyor.
+
+**Jüri sorarsa:**
+- *"Modeliniz kimi cezalandırıyor?"* "Etiketsiz yöntemimiz uzun, ayrıntılı yorum yazanları ve kitap yorumcularını genelin 2–3 katı incelemeye gönderiyor. Bu yüzden yalnız insan incelemesi senaryosunda kullanılabilir."
+- *"Eşiği hangi yöne kaydırdınız?"* "Daha çok alarm yönüne; çünkü alarm silme değil inceleme. Otomatik silme olsaydı kesinliği yüksek bir eşik seçerdik ve etiketsiz yöntemler o senaryoda hiç kullanılamazdı (Karar 10.4)."
+
+---
+
 ## Adım 1 · İş problemi (kararlarla güncellenmiş hâli)
 
 **Durum.** Bir e-ticaret platformunda yorumların bir kısmı otomatik üretilmiş metinler. Bunlar ürün puanını şişiriyor ve alıcıyı yanıltıyor. Platformun elinde etiketli örnek yok.
