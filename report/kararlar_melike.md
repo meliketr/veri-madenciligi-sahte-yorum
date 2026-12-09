@@ -297,6 +297,58 @@ Katalogdaki iki soruyu (d, 🔎) ölçtük: "Metin dışı sütunlar tek başın
 - *"Model sadece uzunluğa mı bakıyor?"* → "Hayır. Biçim tek başına 0,42'de kalıyor; aynı ağaç kelimelerle de 0,49. Kelimelerin asıl gücü, çok sayıda küçük sinyali toplayabilen LogReg'de ortaya çıkıyor: 0,919."
  
 ---
+## Karar 9 — d3'ün 3. yolu: etiketli model 10 bölmede
+
+**Ne karar verdik?**
+- 04'te seçilen ana model (TF-IDF + LogReg, C = 30, `class_weight="balanced"`), etiketsiz yöntemlerin (06, `kararlar.md` Karar 9) ölçüldüğü **aynı 10 bölmede** çalıştırıldı: 2 sahte oranı (%13 ana, %5 zor senaryo) × 5 seed (42, 7, 123, 2024, 99).
+- Her bölmede model **o bölmenin eğitim kümesinde** sıfırdan eğitildi, test kümesi bir kez skorlandı. Test dengelenmedi (%13 ya da %5 gerçek oranda).
+- Ana bütçe iki oranda da **%13** (`kararlar.md`, Karar 2); %1, %2, %5 ve %10 bütçeleri duyarlılık analizi olarak kaydedildi.
+- Çıktı: 06'nın beklediği biçimde 10 dosya (`alarm_etiketli_<oran>_<seed>.csv`, `E.alarm_table` biçimi) + iki özet (`etiketli_10_bolme_ozet.csv`, `etiketli_10_bolme_butceler.csv`).
+
+**Neden?**
+- **Yönerge (d3 🛠):** Üç yol zorunlu: 1) gerçekçi oran (`kararlar.md`, Karar 1) 2) en az iki etiketsiz yöntem (`kararlar.md`, Karar 9) 3) **aynı veride 5. adımın etiketli modeli**. Karşılaştırma "yakalanan ↔ yanlış alarm, rastgele beklentisiyle; hepsi aynı bölmede, tek tabloda". 3. yol olmadan ek çıktı tablosu eksik kalır.
+- **"Aynı bölme" şartı:** Katalogdaki tanım: "Farklı bölmede ölçülen iki sonuç karşılaştırılamaz." Etiketsiz yöntemler 10 bölmede ölçüldüğü için etiketli model de aynı 10 bölmede ölçüldü.
+- **`kararlar.md` Karar 3 tanım gereği 5 seed istiyor:** "Bütün seed'lerde rastgeleyi geçmeli" ve "etiketlinin yakaladığının yarısı" her seed için hesaplanıyor.
+- **Testin sapması:** 04'te test tek bölmedeydi (Karar 7, "neye güvenmiyoruz"). 5 seed ile ortalama ± sapma verilebiliyor (H9).
+- **%5 oranında az sahte var** (testte 266): tek bölmenin sonucu şansa açık.
+
+**Nasıl yaptık?**
+1. Her bölme `D.load_split(df, oran, seed)` ile okundu: 02'nin sabit bölme dosyaları, 06'nınkilerle aynı.
+2. Model `clone(logreg_en_iyi)` ile kuruldu: 04'teki ayarların aynısı, eğitilmemiş kopya. TF-IDF Pipeline içinde, yalnız o bölmenin eğitimine fit edildi (H3).
+3. `E.alarm_table` her bütçede yakalanan, yanlış alarm ve rastgele beklentisini; `E.test_evaluate(budget=%13)` karışıklık matrisi sayılarını ve PR-AUC'yi verdi.
+4. **Kontrol:** Seed 42 / %13, 04'teki testle aynı bölme. Sonuç birebir tuttu (PR-AUC 0,925, 755 sahteden 635'i); döngü 04'teki modelin aynısını kuruyor.
+
+**Sonuçlar (%13 bütçe, 5 seed ortalaması ± sapma):**
+
+| Oran | Testte sahte | PR-AUC | Rastgeleye göre | Yakalanan | Yanlış alarm | Kesinlik | Duyarlılık |
+|---|---|---|---|---|---|---|---|
+| %13 | 755 | 0,923 ± 0,006 | ~7 kat | 637 ± 4 | 118 ± 4 | 0,844 ± 0,006 | 0,844 ± 0,006 |
+| %5 | 266 | 0,819 ± 0,018 | ~16 kat | 240 ± 5 | 452 ± 5 | 0,347 ± 0,007 | 0,902 ± 0,019 |
+
+- **%13'te sonuç şans değil:** sapma 0,006, ÇD'dekiyle (0,007) aynı büyüklükte; 04'teki tek bölmelik test (0,925) ortalamanın ortasında. Karar 7'teki "test tek bölme" zayıflığı kapandı.
+- **%5'te PR-AUC düşük görünüyor ama model zayıflamadı:** PR-AUC'nin tabanı verideki sahte oranına eşit (0,13 ve 0,05); iki oranın PR-AUC'si doğrudan karşılaştırılamaz. Sapma 3 kat büyük: az sahte, oynak sonuç.
+- **%5'te kesinliği düşüren model değil, bütçe:** %13 bütçe ≈ 692 alarm veriyor, veride 266 sahte var. Ulaşılabilecek en yüksek kesinlik ≈ 0,38; model bunun ≈ %90'ına ulaşıyor. Masum yorumların %13 oranında %2,3'ü, %5 oranında %8,9'u işaretleniyor.
+
+**Bütçe tablosu (duyarlılık analizi):**
+- Model en emin olduğu yorumlarda neredeyse hiç yanılmıyor: %13 oranında %1–%2 bütçede bütün alarmlar sahte, %5 bütçede ≈ %99'u.
+- **Güvenli bütçe sahte oranına bağlı:** %5 bütçe, sahte oranı %13 iken ≈ %99 kesinlik, %5 iken ≈ %75 veriyor. Platform gerçek oranı bilmediği için "güvenli" bir bütçeyi önceden seçemez. Bu, Karar 6'teki eşiğin yönü tartışmasının sayısal kanıtı: otomatik silme gibi bir kullanımda sabit bütçe değil, kesinliği koruyan bir olasılık eşiği seçilmeli.
+
+**06 ile birleşme:** 06 bu 10 dosyayı okuyup ana tabloya (8.3.a) etiketli satırı ekliyor ve `kararlar.md` Karar 3'ün "etiketlinin yarısı" ölçütünü (8.3.b) hesaplıyor. Sonuçların yorumu: `kararlar.md`, Karar 9 (sonuçlar).
+
+**Neyi seçmedik?**
+- **C'yi her bölmede yeniden aramak:** 10 bölme × 7 C × 5 kat = 350 eğitim. 04'te C = 10 ile 30 arasındaki ÇD farkı sapmanın altındaydı (0,917 / 0,919); model C'ye pek duyarlı değil.
+- **NB'yi de 10 bölmede çalıştırmak:** Yönerge "5. adımın etiketli modeli" diyor; ana model LogReg (Karar 6). NB eklemek ek çıktıya katkı sağlamıyor.
+- **%5 bölmelerinde bütçeyi %5'e indirmek:** Platform gerçek sahte oranını bilmez; bütçe kapasitedir, orana göre ayarlanamaz (`kararlar.md`, Karar 2). %5 bütçe sonuçları tabloda ayrıca var.
+- **Yalnız seed 42 ile karşılaştırmak:** Etiketsiz yöntemler 10 bölmede ölçüldü; tek bölme "aynı bölme" şartını bozar ve Karar 3 hesaplanamaz.
+
+**Neye güvenmiyoruz?**
+- **C bütün bölmelerde 04'teki değer.** Özellikle %5 bölmelerinde en iyi C farklı olabilir; o bölmelerde sonuç biraz kötümser olabilir.
+- **C seed 42 / %13 bölmesinin eğitiminde seçildi.** Bölmeler aynı gerçek yorumları paylaştığı için, o eğitim kümesindeki bazı yorumlar başka bölmelerin testinde yer alıyor. Yalnız bir ayar (C) bu yoldan etkilenebilir; model her bölmede yeniden eğitildiği için etkisinin küçük olduğunu düşünüyoruz, ama tamamen bağımsız değil.
+- **5 seed az bir tekrar.** Sapma tahmini kaba; özellikle %5'te.
+
+**Jüri sorarsa:**
+- *"Modeli neden 10 bölmede çalıştırdınız, seçimi tek bölmede yapmıştınız?"* → "Modeli tek bölmede, 5 katlı ÇD ile seçtik; ÇD bölme içindeki şansı zaten ölçüyor. Etiketsiz yöntemlerle karşılaştırmayı ise onların ölçüldüğü 10 bölmede yaptık; yönerge aynı bölmeyi şart koşuyor ve başarı ölçütümüz bütün seed'lerde tutmayı istiyor."
+- *"%5'te kesinlik neden bu kadar düşük?"* → "Model değil bütçe: veride 266 sahte varken 692 alarm veriliyor. Kusursuz bir model bile en fazla %38 kesinliğe ulaşırdı; bizimki %35."
 ---
 ## Neye güvenmiyoruz
 
