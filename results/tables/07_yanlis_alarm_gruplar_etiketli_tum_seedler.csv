@@ -1,0 +1,116 @@
+grup,gercek_N,yanlis_alarm,yanlis_alarm_orani,genel_orana_kat,az_ornek,boyut,seed
+1 en kısa,1106,54,0.0488,2.06,False,Uzunluk çeyreği,42
+2,1323,43,0.0325,1.37,False,Uzunluk çeyreği,42
+3,1294,18,0.0139,0.59,False,Uzunluk çeyreği,42
+4 en uzun,1331,5,0.0038,0.16,False,Uzunluk çeyreği,42
+1★,282,4,0.0142,0.6,False,Puan,42
+2★,264,4,0.0152,0.64,False,Puan,42
+3★,458,12,0.0262,1.1,False,Puan,42
+4★,994,18,0.0181,0.76,False,Puan,42
+5★,3056,82,0.0268,1.13,False,Puan,42
+Books,521,8,0.0154,0.65,False,Kategori,42
+Clothing_Shoes_and_Jewelry,526,19,0.0361,1.52,False,Kategori,42
+Electronics,505,8,0.0158,0.67,False,Kategori,42
+Home_and_Kitchen,520,9,0.0173,0.73,False,Kategori,42
+Kindle_Store,603,24,0.0398,1.68,False,Kategori,42
+Movies_and_TV,444,11,0.0248,1.04,False,Kategori,42
+Pet_Supplies,539,19,0.0353,1.48,False,Kategori,42
+Sports_and_Outdoors,481,9,0.0187,0.79,False,Kategori,42
+Tools_and_Home_Improvement,446,2,0.0045,0.19,False,Kategori,42
+Toys_and_Games,469,11,0.0235,0.99,False,Kategori,42
+1 en çeşitli,1423,8,0.0056,0.24,False,Dil sadeliği,42
+2,1360,17,0.0125,0.53,False,Dil sadeliği,42
+3,1355,28,0.0207,0.87,False,Dil sadeliği,42
+4 en sade,916,67,0.0731,3.08,False,Dil sadeliği,42
+1 en kısa,1175,50,0.0426,1.94,False,Uzunluk çeyreği,7
+2,1344,35,0.026,1.19,False,Uzunluk çeyreği,7
+3,1264,24,0.019,0.86,False,Uzunluk çeyreği,7
+4 en uzun,1271,2,0.0016,0.07,False,Uzunluk çeyreği,7
+1★,306,4,0.0131,0.6,False,Puan,7
+2★,221,4,0.0181,0.82,False,Puan,7
+3★,454,9,0.0198,0.9,False,Puan,7
+4★,991,22,0.0222,1.01,False,Puan,7
+5★,3082,72,0.0234,1.06,False,Puan,7
+Books,537,11,0.0205,0.93,False,Kategori,7
+Clothing_Shoes_and_Jewelry,498,18,0.0361,1.65,False,Kategori,7
+Electronics,496,5,0.0101,0.46,False,Kategori,7
+Home_and_Kitchen,531,10,0.0188,0.86,False,Kategori,7
+Kindle_Store,591,21,0.0355,1.62,False,Kategori,7
+Movies_and_TV,453,7,0.0155,0.7,False,Kategori,7
+Pet_Supplies,541,11,0.0203,0.93,False,Kategori,7
+Sports_and_Outdoors,500,13,0.026,1.18,False,Kategori,7
+Tools_and_Home_Improvement,443,7,0.0158,0.72,False,Kategori,7
+Toys_and_Games,464,8,0.0172,0.79,False,Kategori,7
+1 en çeşitli,1439,10,0.0069,0.32,False,Dil sadeliği,7
+2,1405,16,0.0114,0.52,False,Dil sadeliği,7
+3,1337,33,0.0247,1.12,False,Dil sadeliği,7
+4 en sade,873,52,0.0596,2.71,False,Dil sadeliği,7
+1 en kısa,1165,56,0.0481,2.01,False,Uzunluk çeyreği,123
+2,1288,44,0.0342,1.43,False,Uzunluk çeyreği,123
+3,1308,19,0.0145,0.61,False,Uzunluk çeyreği,123
+4 en uzun,1293,2,0.0015,0.06,False,Uzunluk çeyreği,123
+1★,278,2,0.0072,0.3,False,Puan,123
+2★,251,3,0.012,0.5,False,Puan,123
+3★,489,11,0.0225,0.94,False,Puan,123
+4★,1017,23,0.0226,0.94,False,Puan,123
+5★,3019,82,0.0272,1.13,False,Puan,123
+Books,559,10,0.0179,0.75,False,Kategori,123
+Clothing_Shoes_and_Jewelry,507,24,0.0473,1.98,False,Kategori,123
+Electronics,496,8,0.0161,0.67,False,Kategori,123
+Home_and_Kitchen,474,7,0.0148,0.62,False,Kategori,123
+Kindle_Store,598,20,0.0334,1.4,False,Kategori,123
+Movies_and_TV,444,9,0.0203,0.85,False,Kategori,123
+Pet_Supplies,509,11,0.0216,0.9,False,Kategori,123
+Sports_and_Outdoors,507,12,0.0237,0.99,False,Kategori,123
+Tools_and_Home_Improvement,463,7,0.0151,0.63,False,Kategori,123
+Toys_and_Games,497,13,0.0262,1.09,False,Kategori,123
+1 en çeşitli,1488,10,0.0067,0.28,False,Dil sadeliği,123
+2,1372,11,0.008,0.33,False,Dil sadeliği,123
+3,1317,32,0.0243,1.01,False,Dil sadeliği,123
+4 en sade,877,68,0.0775,3.24,False,Dil sadeliği,123
+1 en kısa,1156,52,0.045,1.88,False,Uzunluk çeyreği,2024
+2,1422,47,0.0331,1.38,False,Uzunluk çeyreği,2024
+3,1180,18,0.0153,0.64,False,Uzunluk çeyreği,2024
+4 en uzun,1296,4,0.0031,0.13,False,Uzunluk çeyreği,2024
+1★,261,3,0.0115,0.48,False,Puan,2024
+2★,216,2,0.0093,0.39,False,Puan,2024
+3★,459,4,0.0087,0.36,False,Puan,2024
+4★,1016,25,0.0246,1.03,False,Puan,2024
+5★,3102,87,0.028,1.17,False,Puan,2024
+Books,525,11,0.021,0.88,False,Kategori,2024
+Clothing_Shoes_and_Jewelry,457,9,0.0197,0.82,False,Kategori,2024
+Electronics,491,5,0.0102,0.43,False,Kategori,2024
+Home_and_Kitchen,510,12,0.0235,0.98,False,Kategori,2024
+Kindle_Store,590,27,0.0458,1.91,False,Kategori,2024
+Movies_and_TV,477,9,0.0189,0.79,False,Kategori,2024
+Pet_Supplies,546,15,0.0275,1.15,False,Kategori,2024
+Sports_and_Outdoors,489,7,0.0143,0.6,False,Kategori,2024
+Tools_and_Home_Improvement,480,10,0.0208,0.87,False,Kategori,2024
+Toys_and_Games,489,16,0.0327,1.37,False,Kategori,2024
+1 en çeşitli,1432,13,0.0091,0.38,False,Dil sadeliği,2024
+2,1337,16,0.012,0.5,False,Dil sadeliği,2024
+3,1326,25,0.0189,0.79,False,Dil sadeliği,2024
+4 en sade,959,67,0.0699,2.92,False,Dil sadeliği,2024
+1 en kısa,1165,53,0.0455,1.98,False,Uzunluk çeyreği,99
+2,1300,42,0.0323,1.41,False,Uzunluk çeyreği,99
+3,1326,18,0.0136,0.59,False,Uzunluk çeyreği,99
+4 en uzun,1263,3,0.0024,0.1,False,Uzunluk çeyreği,99
+1★,282,3,0.0106,0.46,False,Puan,99
+2★,245,5,0.0204,0.89,False,Puan,99
+3★,448,5,0.0112,0.49,False,Puan,99
+4★,965,18,0.0187,0.81,False,Puan,99
+5★,3114,85,0.0273,1.19,False,Puan,99
+Books,543,12,0.0221,0.96,False,Kategori,99
+Clothing_Shoes_and_Jewelry,472,14,0.0297,1.29,False,Kategori,99
+Electronics,485,11,0.0227,0.99,False,Kategori,99
+Home_and_Kitchen,509,14,0.0275,1.2,False,Kategori,99
+Kindle_Store,605,15,0.0248,1.08,False,Kategori,99
+Movies_and_TV,438,11,0.0251,1.09,False,Kategori,99
+Pet_Supplies,541,13,0.024,1.05,False,Kategori,99
+Sports_and_Outdoors,490,3,0.0061,0.27,False,Kategori,99
+Tools_and_Home_Improvement,462,9,0.0195,0.85,False,Kategori,99
+Toys_and_Games,509,14,0.0275,1.2,False,Kategori,99
+1 en çeşitli,1438,10,0.007,0.3,False,Dil sadeliği,99
+2,1414,11,0.0078,0.34,False,Dil sadeliği,99
+3,1351,36,0.0266,1.16,False,Dil sadeliği,99
+4 en sade,851,59,0.0693,3.02,False,Dil sadeliği,99
