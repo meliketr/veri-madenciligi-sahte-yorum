@@ -4,6 +4,7 @@ Altın kural: seyreltme ve bölme YALNIZCA burada yapılır ve sonuç
 data/splits/ altına kaydedilir. Diğer defterler bölmeyi yeniden üretmez,
 kaydedilmiş dosyayı okur. Böylece bütün yöntemler "aynı bölme"de ölçülür.
 """
+import html
 from pathlib import Path
 
 import numpy as np
@@ -78,14 +79,85 @@ def duplicate_report(df: pd.DataFrame) -> dict:
 
 
 # ----------------------------------------------------------------------
+# Adım 3: metin temizliği ve satır eleme (bölmeden ÖNCE, satır bazlı)
+# ----------------------------------------------------------------------
+# Üç işlem de yalnız o satırın metnine bakar, sütun istatistiği kullanmaz
+# ve etiketi kullanmaz. Bu yüzden bölmeden önce yapılması güvenlidir (H03).
+# Gerekçeler: report/kararlar.md, Karar 4.
+_HTML_TAG = r"<[^>]*(?:>|$)"   # kapanmamış (kesik) etiketleri de yakalar
+
+
+def clean_text(texts: pd.Series) -> pd.Series:
+    """HTML etiketlerini ve kodlarını (&nbsp; vb.) çıkarır, boşlukları teke indirir."""
+    t = texts.fillna("").astype(str).str.replace(_HTML_TAG, " ", regex=True)
+    t = t.map(html.unescape)
+    return t.str.replace(r"\s+", " ", regex=True).str.strip()
+
+
+def alpha_word_count(texts: pd.Series) -> pd.Series:
+    """Harf içeren kelime sayısı (yalnız noktalama/rakam olan parçalar sayılmaz)."""
+    return texts.str.findall(r"[A-Za-z]+").str.len()
+
+
+def clean_rows(df: pd.DataFrame, verbose: bool = False):
+    """1) HTML temizliği  2) 'yorum değil' satırları silme  3) mükerrer silme.
+
+    Sıra önemli: HTML çıkınca yeni mükerrerler ortaya çıkar, bu yüzden
+    mükerrer kontrolü en sonda yapılır. Aynı veriye ikinci kez uygulanırsa
+    hiçbir şey değişmez (idempotent).
+
+    Dönüş: (temiz_df, rapor_df). rapor_df her adımda kaç satırın, hangi
+    etiketten gittiğini gösterir (raporun 3. adımı için).
+    """
+    out = df.copy()
+    is_cg = lambda d: d[C.LABEL_COL] == C.POSITIVE_LABEL
+    before = out[C.TEXT_COL].astype(str)
+    out[C.TEXT_COL] = clean_text(out[C.TEXT_COL])
+    rows = [{"adim": "1 · HTML temizliği (satır silinmez)",
+             "etkilenen": int((before.str.replace(r"\s+", " ", regex=True).str.strip()
+                               != out[C.TEXT_COL]).sum()),
+             "silinen": 0, "silinen_CG": 0, "silinen_OR": 0}]
+
+    drop = alpha_word_count(out[C.TEXT_COL]) < C.MIN_ALPHA_WORDS
+    rows.append({"adim": f"2 · Yorum değil (< {C.MIN_ALPHA_WORDS} harfli kelime)",
+                 "etkilenen": int(drop.sum()), "silinen": int(drop.sum()),
+                 "silinen_CG": int((drop & is_cg(out)).sum()),
+                 "silinen_OR": int((drop & ~is_cg(out)).sum())})
+    out = out[~drop]
+
+    dup = out[C.TEXT_COL].duplicated(keep="first")
+    rows.append({"adim": "3 · Mükerrer metin (ilki tutulur)",
+                 "etkilenen": int(out[C.TEXT_COL].duplicated(keep=False).sum()),
+                 "silinen": int(dup.sum()),
+                 "silinen_CG": int((dup & is_cg(out)).sum()),
+                 "silinen_OR": int((dup & ~is_cg(out)).sum())})
+    out = out[~dup].reset_index(drop=True)
+
+    report = pd.DataFrame(rows)
+    if verbose:
+        print(f"{len(df)} -> {len(out)} satır "
+              f"(CG {int(is_cg(out).sum())}, OR {int((~is_cg(out)).sum())})")
+    return out, report
+
+
+# ----------------------------------------------------------------------
 # d3: gerçekçi dengesizlik + sabit bölme
 # ----------------------------------------------------------------------
 def make_realistic(df: pd.DataFrame, cg_ratio: float, seed: int) -> pd.DataFrame:
-    """Bütün OR'ları tutar, CG'yi hedef orana inecek kadar rastgele örnekler."""
+    """Bütün OR'ları tutar, CG'yi hedef orana inecek kadar örnekler.
+
+    Örnekleme kategori × puan katmanlarına göre yapılır (50 katman): her
+    katmandan, CG'nin kendi dağılımıyla orantılı sayıda yorum seçilir.
+    Böylece her bölmede puan ve kategori dağılımı CG ile OR'da aynı kalır;
+    örnekleme yapay bir "puan/kategori -> sahte" sinyali üretemez.
+    Gerekçe: report/kararlar.md, Karar 6.
+    """
     orig = df[df[C.LABEL_COL] == C.NEGATIVE_LABEL]
     cg = df[df[C.LABEL_COL] == C.POSITIVE_LABEL]
     n_cg = int(round(cg_ratio * len(orig) / (1 - cg_ratio)))
-    cg_sample = cg.sample(n=n_cg, random_state=seed)
+    strata = cg[C.STRATA_COLS].astype(str).agg("|".join, axis=1)
+    cg_sample, _ = train_test_split(cg, train_size=n_cg, stratify=strata,
+                                    random_state=seed)
     out = pd.concat([orig, cg_sample]).sort_values("review_id")
     return out.reset_index(drop=True)
 
@@ -99,12 +171,14 @@ def create_split(df: pd.DataFrame, cg_ratio: float = C.CG_RATIO,
     """Seyreltir, stratified böler ve review_id + set bilgisini kaydeder.
 
     Bu fonksiyonu yalnızca 02 numaralı defter çalıştırır; çıkan CSV
-    GitHub'a gönderilir.
+    GitHub'a gönderilir. Seyreltmeden önce clean_rows uygulanır (ham veri
+    verilse de temiz veri verilse de sonuç aynıdır).
     """
     path = split_path(cg_ratio, seed)
     if path.exists() and not overwrite:
         print(f"Zaten var, dokunulmadı: {path.name}")
         return path
+    df, _ = clean_rows(df)
     real = make_realistic(df, cg_ratio, seed)
     y = (real[C.LABEL_COL] == C.POSITIVE_LABEL).astype(int)
     tr_ids, te_ids = train_test_split(
@@ -122,9 +196,15 @@ def create_split(df: pd.DataFrame, cg_ratio: float = C.CG_RATIO,
 
 def load_split(df: pd.DataFrame, cg_ratio: float = C.CG_RATIO,
                seed: int = C.SEED):
-    """Kaydedilmiş bölmeyi okur: (train_df, test_df, y_train, y_test)."""
+    """Kaydedilmiş bölmeyi okur: (train_df, test_df, y_train, y_test).
+
+    Metin sütunu temizlenmiş hâliyle döner (clean_text); silinen satırlar
+    bölme dosyasında olmadığı için zaten gelmez. Defterler ham veriyi
+    verebilir, herkes aynı temiz metni görür.
+    """
     split = pd.read_csv(split_path(cg_ratio, seed))
     merged = df.merge(split, on="review_id", how="inner")
+    merged[C.TEXT_COL] = clean_text(merged[C.TEXT_COL])
     train = merged[merged["set"] == "train"].drop(columns="set").reset_index(drop=True)
     test = merged[merged["set"] == "test"].drop(columns="set").reset_index(drop=True)
     to_y = lambda d: (d[C.LABEL_COL] == C.POSITIVE_LABEL).astype(int).to_numpy()
