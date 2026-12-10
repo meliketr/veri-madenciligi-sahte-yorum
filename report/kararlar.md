@@ -355,7 +355,7 @@ Sonuç: 40.432 → 40.375 satır.
 
 ## Karar 9 · 8. adım: etiketsiz tespitin tasarımı (sonuçlardan önce)
 
-Bu bölüm **test sonuçları görülmeden önce** yazıldı ve ayrı bir commit olarak kaydedildi (2026-12-08). Sonuçlar ayrı bir bölümde (Karar 9 · Sonuçlar) verilir; bu bölümdeki seçimler sonuca göre değiştirilmez. Defter: `06`. H11 (anomali) notu henüz elimizde olmadığı için yöntemleri sklearn belgeleri ve kaynak makalelere dayanarak kurduk; not gelince karşılaştırılacak.
+Bu bölüm **test sonuçları görülmeden önce** yazıldı ve ayrı bir commit olarak kaydedildi (2026-12-08). Sonuçlar ayrı bir bölümde (Karar 9 · Sonuçlar) verilir; bu bölümdeki seçimler sonuca göre değiştirilmez. Defter: `06`. Yöntemler sklearn belgelerine ve kaynak makalelere dayanarak kuruldu.
 
 ### 9.1 Sahte yorum "aykırı" mı? Üç yöntem, iki ayrı varsayım
 
@@ -480,7 +480,7 @@ Ulaşılabilecek en yüksek lift %13 bütçede 1 / 0,13 ≈ 7,7 (iki oranda da).
 
 ## Karar 10 · 9. adım: etik, yanlış alarm kime düşüyor? (ölçümden önce)
 
-Bu bölüm **ölçümden önce** yazıldı ve ayrı commit olarak kaydedildi (2026-12-08). Sonuçlar "Karar 10 · Sonuçlar" bölümünde. Defter: `07`. H13 (etik) notu henüz elimizde yok; not gelince karşılaştırılacak.
+Bu bölüm **ölçümden önce** yazıldı ve ayrı commit olarak kaydedildi (2026-12-08). Sonuçlar "Karar 10 · Sonuçlar" bölümünde. Defter: `07`.
 
 ### 10.1 Genel cümle yerine ölçüm
 
