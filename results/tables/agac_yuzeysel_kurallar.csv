@@ -1,0 +1,9 @@
+kural,kapsama,sahte_orani,karar
+ort_kelime_uz ≤ 4.07 VE n_char > 63.5 VE ort_kelime_uz ≤ 3.85,2256,0.38,sahte yönü
+ort_kelime_uz ≤ 4.07 VE n_char > 63.5 VE ort_kelime_uz > 3.85,2829,0.204,sahte yönü
+ort_kelime_uz > 4.07 VE n_char ≤ 316 VE buyuk_harf_orani > 0.0224,5162,0.109,gerçek yönü
+ort_kelime_uz ≤ 4.07 VE n_char ≤ 63.5 VE cumle_sayisi > 1.5,131,0.092,gerçek yönü
+ort_kelime_uz > 4.07 VE n_char > 316 VE ort_kelime_uz ≤ 4.25,1322,0.073,gerçek yönü
+ort_kelime_uz > 4.07 VE n_char ≤ 316 VE buyuk_harf_orani ≤ 0.0224,1924,0.046,gerçek yönü
+ort_kelime_uz > 4.07 VE n_char > 316 VE ort_kelime_uz > 4.25,3537,0.019,gerçek yönü
+ort_kelime_uz ≤ 4.07 VE n_char ≤ 63.5 VE cumle_sayisi ≤ 1.5,266,0.015,gerçek yönü

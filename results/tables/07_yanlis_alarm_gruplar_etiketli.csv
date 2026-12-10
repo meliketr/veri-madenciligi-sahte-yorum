@@ -1,0 +1,24 @@
+boyut,grup,gercek_N,yanlis_alarm,yanlis_alarm_orani,kat_ort,kat_en_dusuk,kat_en_yuksek,az_ornek,orantisiz
+Dil sadeliği,1 en çeşitli,1444.0,10.2,0.007,0.304,0.24,0.38,False,False
+Dil sadeliği,2,1377.6,14.2,0.01,0.444,0.33,0.53,False,False
+Dil sadeliği,3,1337.2,30.8,0.023,0.99,0.79,1.16,False,False
+Dil sadeliği,4 en sade,895.2,62.6,0.07,2.994,2.71,3.24,False,True
+Kategori,Books,537.0,10.4,0.019,0.834,0.65,0.96,False,False
+Kategori,Clothing_Shoes_and_Jewelry,492.0,16.8,0.034,1.452,0.82,1.98,False,False
+Kategori,Electronics,494.6,7.4,0.015,0.644,0.43,0.99,False,False
+Kategori,Home_and_Kitchen,508.8,10.4,0.02,0.878,0.62,1.2,False,False
+Kategori,Kindle_Store,597.4,21.4,0.036,1.538,1.08,1.91,False,False
+Kategori,Movies_and_TV,451.2,9.4,0.021,0.894,0.7,1.09,False,False
+Kategori,Pet_Supplies,535.2,13.8,0.026,1.102,0.9,1.48,False,False
+Kategori,Sports_and_Outdoors,493.4,8.8,0.018,0.766,0.27,1.18,False,False
+Kategori,Tools_and_Home_Improvement,458.8,7.0,0.015,0.652,0.19,0.87,False,False
+Kategori,Toys_and_Games,485.6,12.4,0.025,1.088,0.79,1.37,False,False
+Puan,1★,281.8,3.2,0.011,0.488,0.3,0.6,False,False
+Puan,2★,239.4,3.6,0.015,0.648,0.39,0.89,False,False
+Puan,3★,461.6,8.2,0.018,0.758,0.36,1.1,False,False
+Puan,4★,996.6,21.2,0.021,0.91,0.76,1.03,False,False
+Puan,5★,3074.6,81.6,0.027,1.136,1.06,1.19,False,False
+Uzunluk çeyreği,1 en kısa,1153.4,53.0,0.046,1.974,1.88,2.06,False,True
+Uzunluk çeyreği,2,1335.4,42.2,0.032,1.356,1.19,1.43,False,False
+Uzunluk çeyreği,3,1274.4,19.4,0.015,0.658,0.59,0.86,False,False
+Uzunluk çeyreği,4 en uzun,1290.8,3.2,0.002,0.104,0.06,0.16,False,False
