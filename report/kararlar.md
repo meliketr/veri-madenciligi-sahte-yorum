@@ -530,6 +530,10 @@ Bu bölüm **ölçümden önce** yazıldı ve ayrı commit olarak kaydedildi (20
 
 Tasarım (Karar 10.1–10.4) ölçümden önce commit edildi (70c7e6d). Tipiklik, %13 oran, %13 bütçe, 5 seed. Genel yanlış alarm oranı: gerçek yorumların ≈ %11,8'i. Defter `07`, tablo `results/tables/07_yanlis_alarm_gruplar_ozet.csv`.
 
+Aynı ölçüm etiketli model (LogReg, C = 30) için de yapıldı (B bölümü, defter `07` 9.4; tablo `07_yanlis_alarm_gruplar_etiketli.csv`). Gruplar ve kural ölçümden önce sabitlenmişti (10.1, 10.3); etiketli ölçümde değiştirilmedi.
+
+**Tipiklik (etiketsiz):**
+
 | Boyut | Orantısız grup (kat > 1,25, 5 seed'in hepsinde) | Kat (ort. · en düşük) | En az etkilenen |
 |---|---|---|---|
 | Uzunluk | **En uzun çeyrek** | **2,93 · 2,87** | Kısa ve orta çeyrekler (0,30–0,37) |
@@ -537,14 +541,35 @@ Tasarım (Karar 10.1–10.4) ölçümden önce commit edildi (70c7e6d). Tipiklik
 | Puan | **4★** | 1,33 · 1,29 | 1★ (0,78), 5★ (0,83) |
 | Dil sadeliği | 2. çeyrek (çeşitliye yakın) | 1,32 · 1,27 | **En sade** çeyrek (0,51) |
 
+**Etiketli model (LogReg).** Genel yanlış alarm oranı ≈ %2,3 (seed başına 111–121 yanlış alarm; tipiklikte ≈ %11,8).
+
+| Boyut | Orantısız grup (kat > 1,25, 5 seed'in hepsinde) | Kat (ort. · en düşük) | En az etkilenen |
+|---|---|---|---|
+| Uzunluk | **En kısa çeyrek** | **1,97 · 1,88** | En uzun çeyrek (0,10) |
+| Kategori | Yok (Kindle 1,54 ve Clothing 1,45 ortalamada yüksek, her seed'de değil) | — | Electronics (0,64), Tools (0,65) |
+| Puan | Yok | — | 1★ (0,49) |
+| Dil sadeliği | **En sade çeyrek** | **2,99 · 2,71** | En çeşitli çeyrek (0,30) |
+
+**Kontrol: en kısa ve en sade aynı yorumlar mı?** (sonradan, keşif amaçlı; `07` 9.4.a, tablo `07_kisa_sade_kesisim_etiketli.csv`). İki grup kesiştirilip dört ayrık gruba bölündü; ölçüm ve kural aynı.
+
+| Grup (etiketli model) | Kat (ort. · en düşük–en yüksek) | Orantısız |
+|---|---|---|
+| Kısa ve sade | 3,70 · 3,23–4,18 | Evet |
+| Yalnız sade (kısa değil) | 2,50 · 2,33–2,65 | Evet |
+| Yalnız kısa (sade değil) | 1,17 · 1,00–1,35 | Hayır |
+| İkisi de değil | 0,43 · 0,42–0,47 | Hayır |
+
 **Bulgular:**
 1. **En çok zarar gören, en faydalı yorumlar.** Uzun ve ayrıntılı gerçek yorumların yanlış alarm oranı genelin yaklaşık 3 katı; alarm listesindeki gerçek yorumların çoğu buradan geliyor. Alıcıya en çok bilgi veren yorumcular en çok incelemeye düşüyor. Bu, Karar 9'daki tanının (tipiklik uzunluğu da ölçüyor) etik karşılığı.
 2. **Kitap yorumcuları iki kat etkileniyor.** Books ve Kindle_Store'da kat ≈ 2,1. Örnekler: "Good read. I really enjoyed the characters in the book." Kitap yorumlarının dili kalıplı; GPT-2'nin kitap kalıplarına (Karar 9: "characters were", "story is") benziyor.
 3. **Puan: orta puanlar biraz fazla.** 4★ orantısız (1,33); 2★ ve 3★ ortalamada 1,25'in üstünde ama her seed'de değil. 1★ ve 5★ daha az işaretleniyor. "Olumsuz yorumu susturma" riski bu yöntemde belirgin değil, ama orta puanlı dengeli eleştiriler daha çok incelemeye düşüyor.
 4. **Dil sadeliği öngörüsü tutmadı.** Liang vd. (2023) sade metnin daha çok işaretlenmesini öngörürdü; bizde en sade çeyrek en az etkileniyor (0,51). Olası neden: uzun yorumlar daha çeşitli kelime kullanıyor ve uzunluk etkisi sadelik etkisini bastırıyor (ölçünün uzunlukla korelasyonu −0,21). Bu yöntemde sade yazan yorumcu korunuyor görünüyor; ama ölçü dolaylı ve uzunluktan tam ayrılmış değil.
+5. **Etiketli model ters yönde yanlı; mutlak zarar çok daha küçük.** Tipiklik uzun yorumları cezalandırıyordu; LogReg kısa ve sade kelimelerle yazılmış yorumları cezalandırıyor, en uzun çeyreği neredeyse hiç işaretlemiyor (0,10). Her model, sahteleri neye bakarak tanıdıysa ona benzeyen masum yorumu işaretliyor: LogReg sahtelerin kısa ve kısa kelimelerle yazıldığını öğrendi (`kararlar_melike.md`, Karar 8). Göreli eşitsizlik iki modelde benzer (en kötü grup ≈ 3 kat), ama en kötü gruptaki yanlış alarm oranı LogReg'de %7, tipiklikte ≈ %35.
+6. **Etiketli modelde asıl etken sadelik, uzunluk değil.** Kesişim kontrolünde kısa olmayan sade yorumlar da orantısız (2,50, beş seed'in hepsinde), sade olmayan kısa yorumlar değil (1,17). Kısa yorumların cezası büyük ölçüde sade yazılmış olmalarından geliyor. Dil sadeliği öngörüsü (Liang vd. 2023) tipiklikte tutmamıştı; etiketli modelde en güçlü bulgu bu. Kontrol sonuç görüldükten sonra eklendi; bu yüzden ana sonuç değil, 5. maddenin yorumunu sınıyor.
 
 **Kimi mağdur edebilir? (yönergenin sorusu)**
-- **Ayrıntılı yorum yazan dürüst kullanıcılar ve kitap yorumcuları:** yorumları incelemede bekler, moderatör yanılırsa gizlenir.
+- **Tipiklikte: ayrıntılı yorum yazan dürüst kullanıcılar ve kitap yorumcuları.** Yorumları incelemede bekler; moderatör yanılırsa gizlenir.
+- **Etiketli modelde: sade kelimelerle yazan dürüst kullanıcılar** (yorum uzun olsa bile). Anadili İngilizce olmayanlar da bu grupta olabilir (dolaylı ölçü). Oran düşük, ama yük aynı gruba düşüyor.
 - **Satıcılar:** ayrıntılı olumlu yorumları geciken satıcı haksız yere zarar görür (katalogdaki "masum satıcı").
 - **Alıcılar:** sahtelerin çoğu kaçıyor (tipiklik %21 kesinlik, %21 yakalama); sahte yorumlar yayında kalır.
 - **Yapay zekâ yardımıyla yazan dürüst kullanıcılar:** etiket "GPT-2 metni", "sahte yorum" değil. Gerçek hayatta sahtelerin çoğunu para karşılığı insanlar yazar; model onları kaçırır, dil modeliyle yazılmış dürüst yorumu işaretleyebilir.
@@ -557,17 +582,18 @@ Tasarım (Karar 10.1–10.4) ölçümden önce commit edildi (70c7e6d). Tipiklik
 - Model yalnız incelemeye gönderir, silmez (Senaryo A); otomatik gizleme yok.
 - Moderatöre skor değil gerekçe gösterilir; otomasyon yanlılığına karşı alarmların bir kısmı kör (işaretsiz) incelenir.
 - Yorumcuya itiraz yolu.
-- Bu tablo düzenli tekrarlanır; uzun yorumlar ve kitap kategorisi için ayrı izleme.
+- Bu tablo düzenli tekrarlanır. Tipiklik için uzun yorumlar ve kitap kategorisi, etiketli model için sade yazılmış yorumlar ayrı izlenir. Yanlılık modele özgü olduğu için model değişince ölçüm tekrarlanır.
 - Uzunluk etkisini azaltan varyant (Karar 9 · Sonuçlar, sonradan keşif) bu orantısızlığı da azaltabilir; ana sonuç olmadığı için burada ölçülmedi.
 
 **Neye güvenmiyoruz?**
-- Ölçüm yalnız etiketsiz tipiklik için; sahaya çıkacak asıl model etiketli model. Onun için aynı ölçüm B bölümünde yapılacak (`07`, 9.4 notu).
+- Etiketli ölçüm, tipiklik sonuçları görüldükten sonra yapıldı. Grup tanımları ve 1,25 kuralı ise önceden sabitti ve aynen uygulandı. Kısa × sade kesişim kontrolü ise tamamen sonradan eklendi.
 - Dil sadeliği dolaylı bir ölçü; anadili bilgisi değil.
 - 1,25 kuralı hukuki bir eşik değil, kaba bir kural.
-- Gruplar birbirinden bağımsız değil (kitap yorumları uzun); hangisinin asıl neden olduğunu bu tablo ayırmıyor.
+- Gruplar birbirinden bağımsız değil (kitap yorumları uzun, kısa yorumlar daha sade). Kesişim kontrolü yalnız kısa × sade çifti için yapıldı; diğer çiftlerde hangisinin asıl neden olduğunu tablo ayırmıyor.
 
 **Jüri sorarsa:**
-- *"Modeliniz kimi cezalandırıyor?"* "Etiketsiz yöntemimiz uzun, ayrıntılı yorum yazanları ve kitap yorumcularını genelin 2–3 katı incelemeye gönderiyor. Bu yüzden yalnız insan incelemesi senaryosunda kullanılabilir."
+- *"Modeliniz kimi cezalandırıyor?"* "Hangi modele baktığınıza bağlı. Etiketsiz yöntem uzun, ayrıntılı yorumları ve kitap yorumcularını genelin 2–3 katı; etiketli model sade kelimelerle yazılmış yorumları yaklaşık 3 katı incelemeye gönderiyor. Etiketli modelin yanlış alarmı genelde 5 kat az (%2,3'e %11,8). Yanlılık modele özgü; her model ayrı ölçülmeli."
+- *"Sadelik etkisi aslında kısalık olmasın?"* "Kontrol ettik: kısa olmayan sade yorumlar da 2,5 kat işaretleniyor, sade olmayan kısa yorumlar işaretlenmiyor (1,17). Sonradan eklenen bir kontrol olduğunu da söylüyoruz."
 - *"Eşiği hangi yöne kaydırdınız?"* "Daha çok alarm yönüne; çünkü alarm silme değil inceleme. Otomatik silme olsaydı kesinliği yüksek bir eşik seçerdik ve etiketsiz yöntemler o senaryoda hiç kullanılamazdı (Karar 10.4)."
 
 ---
